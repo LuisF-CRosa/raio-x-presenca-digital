@@ -11,7 +11,13 @@ export const historyEnabled = Boolean(url && key);
 async function rest(path: string, init?: RequestInit) {
   const res = await fetch(`${url}/rest/v1/${path}`, {
     ...init,
-    headers: { apikey: key!, Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...init?.headers },
+    headers: {
+      apikey: key!,
+      // A chave antiga (service_role) é um JWT e vai também no Authorization; a nova (sb_secret_...) só no apikey.
+      ...(key!.startsWith("eyJ") ? { Authorization: `Bearer ${key}` } : {}),
+      "Content-Type": "application/json",
+      ...init?.headers,
+    },
     cache: "no-store",
   });
   if (!res.ok) throw new Error(`Supabase: ${res.status} ${await res.text()}`);
