@@ -41,9 +41,11 @@ Case de estágio para o Remy: protótipo com URL pública, avaliado pelo time do
 - Sem emoji, sem gradiente roxo, sem mascote.
 - Paleta e tipografia dadas pelo Remy, fixas: azul royal #1B3EA4 (principal, botões, destaques), tinta #12224F (texto, nunca preto puro), branco papel #FAF9F7 (fundo, com cartões brancos por cima), amarelo fosco #E1C463 (celebração e um destaque por tela, com moderação); Manrope em títulos e texto, IBM Plex Mono em dados e números alinhados; cantos de 12 a 16 px nos cartões.
 
+- Identidade visual igual à do site https://www.remy.app.br (decisão de 2026-11-20): tokens de cor, cantos, sombras e espaçamentos copiados do `:root` do site para `src/app/globals.css`; faixa azul com degradê e granulado (cantos de 24 px), menu branco flutuante, frase em Caveat acima do título e sublinhado amarelo desenhado à mão.
+
 ## Evidence on Hand
 
-- **Logo oficial do Remy:** existe, mas o arquivo ainda não está no repositório (hoje o topo usa o nome em texto). Pedir o arquivo antes de usar; não redesenhar o logo.
+- **Logo oficial do Remy:** `public/brand/logo-wordmark-blue.png` e `logo-wordmark-white.png`, baixados do site do Remy. Não redesenhar o logo.
 - **Restaurantes reais para teste:** existe uma lista para validar o relatório; ainda não está no repositório.
 - **Não existem:** depoimentos, números de resultado ou casos de clientes. Não inventar nenhum.
 
