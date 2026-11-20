@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { computeScore } from "./score.ts";
+import { cleanHandle, compareSummaries, handleFromUrl, instagramStats, mentioned, pickWorst, reviewStats } from "./metrics.ts";
+import { comparableScore, computeScore, effectiveWeight } from "./score.ts";
 import type { Analysis, Evidence } from "./types.ts";
 import { validateAnalysis } from "./validate.ts";
 
@@ -18,7 +19,9 @@ test("nota: perfil cheio e bem avaliado chega perto de 100", () => {
     now,
   });
   assert.equal(s.overall, 100);
-  assert.equal(s.dimensions.reduce((a, d) => a + d.weight, 0).toFixed(2), "1.00");
+  // sem fontes extras, só as 4 dimensões básicas contam e os pesos somam 100%
+  assert.equal(s.dimensions.filter((d) => d.score != null).length, 4);
+  assert.equal(s.dimensions.reduce((a, d) => a + effectiveWeight(s, d), 0), 100);
 });
 
 test("nota: sem dados fica em 0 e explica o que falta", () => {
@@ -74,4 +77,44 @@ test("validação: descarta número inventado e citação inexistente", () => {
   assert.equal(analysis.elogios.length, 0);
   assert.equal(analysis.acoes.length, 1);
   assert.deepEqual(analysis.acoes[0].evidencias, ["E1"]);
+});
+
+test("nota: fontes extras entram na média e o que não foi medido sai", () => {
+  const base = { rating: 5, userRatingCount: 500, photos: 10, hasHours: true, hasPhone: true, hasWebsite: true, reviews: [{ publishTime: "2026-11-10T00:00:00Z" }], now };
+  const s = computeScore({ ...base, answeredPct: 0, ai: { hits: 0, total: 2 } });
+  // 100*1.0 + 0*0.15 + 0*0.15, dividido por 1.3
+  assert.equal(s.overall, 77);
+  assert.equal(s.dimensions.find((d) => d.id === "S6")!.score, null);
+  assert.equal(comparableScore(base), 100);
+});
+
+test("métricas: respostas, Instagram e piores avaliações", () => {
+  const items = [
+    { rating: 1, answered: false, text: "Péssimo", publishTime: "2026-11-01T00:00:00Z" },
+    { rating: 2, answered: true, text: "Ruim", publishTime: "2026-11-02T00:00:00Z" },
+    { rating: 3, answered: false, text: "", publishTime: "2026-11-03T00:00:00Z" },
+    { rating: 5, answered: true, text: "Ótimo", publishTime: "2026-11-04T00:00:00Z" },
+  ];
+  assert.deepEqual(reviewStats(items), { read: 4, answered: 2, negative: 3, negativeUnanswered: 2 });
+  assert.deepEqual(pickWorst(items).map((r) => r.text), ["Péssimo", "Ruim"]); // sem texto fica de fora; sem resposta vem antes
+  assert.deepEqual(instagramStats(["2026-11-15T00:00:00Z", "2026-10-01T00:00:00Z"], now), { posts30d: 1, lastPostDays: 5 });
+  assert.deepEqual(instagramStats([], now), { posts30d: 0, lastPostDays: null });
+});
+
+test("métricas: nome citado pela IA e @ do Instagram", () => {
+  assert.equal(mentioned("Nema Padaria - Pinheiros", "Recomendo a **Nema** e a Padoca do Maní."), true);
+  assert.equal(mentioned("Padaria Real", "Vá na Padaria Bella Paulista."), false);
+  assert.equal(mentioned("Café Girondino", "o cafe girondino é ótimo"), true);
+  assert.equal(handleFromUrl("https://www.instagram.com/nemapadaria/?hl=pt"), "nemapadaria");
+  assert.equal(handleFromUrl("https://instagram.com/p/abc123"), null);
+  assert.equal(cleanHandle("@Nema.Padaria"), "nema.padaria");
+  assert.equal(cleanHandle("nome com espaço"), null);
+});
+
+test("histórico: lista só o que mudou e diz se melhorou", () => {
+  const prev = { overall: 60, dims: {}, rating: 4.2, userRatingCount: 80, photos: 4, answeredPct: 10, posts30d: null };
+  const cur = { overall: 68, dims: {}, rating: 4.2, userRatingCount: 95, photos: 10, answeredPct: 40, posts30d: 6 };
+  const c = compareSummaries(prev, cur);
+  assert.deepEqual(c.map((x) => x.label), ["Nota geral do raio-x", "Total de avaliações", "Fotos no perfil", "Avaliações respondidas (%)"]);
+  assert.ok(c.every((x) => x.better));
 });

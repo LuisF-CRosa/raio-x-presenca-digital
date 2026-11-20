@@ -1,23 +1,35 @@
 import { allow, clientIp } from "@/lib/rate-limit";
-import { getReport } from "@/lib/report";
+import { runReport } from "@/lib/report";
+import type { ProgressEvent } from "@/lib/types";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
-const DAILY = Number(process.env.REPORT_DAILY_LIMIT ?? 50);
+const DAILY = Number(process.env.REPORT_DAILY_LIMIT ?? 20);
 
 export async function POST(req: Request) {
-  const body = (await req.json().catch(() => null)) as { placeId?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { placeId?: unknown; instagram?: unknown } | null;
   const placeId = typeof body?.placeId === "string" ? body.placeId : "";
+  const instagram = typeof body?.instagram === "string" ? body.instagram.slice(0, 100) : undefined;
   if (!/^[A-Za-z0-9_-]{10,300}$/.test(placeId)) {
     return Response.json({ error: "Escolha um restaurante da lista." }, { status: 400 });
   }
   if (!allow(`report:${clientIp(req)}`, 5, 3_600_000) || !allow("report:all", DAILY, 86_400_000)) {
     return Response.json({ error: "Limite de relatórios atingido. Tente de novo mais tarde." }, { status: 429 });
   }
-  try {
-    return Response.json(await getReport(placeId));
-  } catch (e) {
-    console.error("report", e);
-    return Response.json({ error: "Não foi possível montar o relatório agora. Tente de novo em alguns minutos." }, { status: 502 });
-  }
+
+  // Uma linha JSON por evento: a tela de espera mostra o agente trabalhando em tempo real.
+  const enc = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      const emit = (e: ProgressEvent) => controller.enqueue(enc.encode(JSON.stringify(e) + "\n"));
+      try {
+        await runReport(placeId, instagram, emit);
+      } catch (e) {
+        console.error("report", e);
+        emit({ type: "error", message: "Não foi possível montar o relatório agora. Tente de novo em alguns minutos." });
+      }
+      controller.close();
+    },
+  });
+  return new Response(stream, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" } });
 }

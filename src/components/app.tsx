@@ -2,15 +2,16 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import type { Report } from "@/lib/types";
+import type { HistoryEntry, ProgressEvent, Report, StepId } from "@/lib/types";
+import { Progress, type StepState } from "./progress";
 import { ReportView } from "./report-view";
 import { Search, type Suggestion } from "./search";
 
 type State =
   | { kind: "idle" }
-  | { kind: "loading"; name: string }
+  | { kind: "loading"; name: string; steps: Partial<Record<StepId, StepState>> }
   | { kind: "error"; message: string }
-  | { kind: "done"; report: Report };
+  | { kind: "done"; report: Report; history: HistoryEntry[]; historyEnabled: boolean; cached: boolean };
 
 // Sublinhado à mão, o mesmo traço do site do Remy.
 function Underline() {
@@ -23,18 +24,43 @@ function Underline() {
 
 export function App() {
   const [state, setState] = useState<State>({ kind: "idle" });
+  const [instagram, setInstagram] = useState("");
 
   async function pick(s: Suggestion) {
-    setState({ kind: "loading", name: s.main });
+    setState({ kind: "loading", name: s.main, steps: {} });
     try {
       const res = await fetch("/api/report", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ placeId: s.placeId }),
+        body: JSON.stringify({ placeId: s.placeId, instagram: instagram.trim() || undefined }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Não foi possível montar o relatório.");
-      setState({ kind: "done", report: data as Report });
+      if (!res.ok || !res.body) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error ?? "Não foi possível montar o relatório.");
+      }
+      // Lê os eventos do agente, um por linha, conforme chegam.
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += value;
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const e = JSON.parse(line) as ProgressEvent;
+          if (e.type === "step") {
+            setState((st) => (st.kind === "loading" ? { ...st, steps: { ...st.steps, [e.step]: { status: e.status, detail: e.detail } } } : st));
+          } else if (e.type === "done") {
+            setState({ kind: "done", report: e.report, history: e.history, historyEnabled: e.historyEnabled, cached: e.cached });
+            return;
+          } else {
+            throw new Error(e.message);
+          }
+        }
+      }
+      throw new Error("A conexão caiu antes do fim. Tente de novo.");
     } catch (e) {
       setState({ kind: "error", message: e instanceof Error ? e.message : "Não foi possível montar o relatório." });
     }
@@ -73,20 +99,29 @@ export function App() {
               </p>
             </>
           )}
-          <Search onPick={pick} disabled={state.kind === "loading"} compact={!idle} />
+          <div className={idle ? "inputs" : "inputs inputs-compact"}>
+            <Search onPick={pick} disabled={state.kind === "loading"} compact={!idle} />
+            <div className="ig-field">
+              <label htmlFor="instagram" className="search-label">
+                Instagram <span className="optional">(opcional)</span>
+              </label>
+              <input
+                id="instagram"
+                type="text"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="@seurestaurante"
+                value={instagram}
+                disabled={state.kind === "loading"}
+                onChange={(e) => setInstagram(e.target.value)}
+              />
+            </div>
+          </div>
         </div>
       </section>
 
       <main className="wrap">
-        {state.kind === "loading" && (
-          <div className="card status" role="status" aria-live="polite">
-            <span className="spinner" aria-hidden="true" />
-            <div>
-              <p className="status-title">Montando o raio-x de {state.name}</p>
-              <p className="muted">Buscando o perfil no Google e lendo as avaliações. Costuma levar menos de um minuto.</p>
-            </div>
-          </div>
-        )}
+        {state.kind === "loading" && <Progress name={state.name} steps={state.steps} />}
 
         {state.kind === "error" && (
           <div className="card status status-error" role="alert">
@@ -117,7 +152,9 @@ export function App() {
           </ol>
         )}
 
-        {state.kind === "done" && <ReportView report={state.report} />}
+        {state.kind === "done" && (
+          <ReportView report={state.report} history={state.history} historyEnabled={state.historyEnabled} cached={state.cached} />
+        )}
       </main>
 
       <footer className="footer">

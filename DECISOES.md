@@ -7,50 +7,87 @@
 | App | Next.js 16 (App Router) + TypeScript | Pedido do case. Rotas de API no mesmo projeto guardam as chaves no servidor. |
 | Hospedagem | Vercel | Recomendação do case. Variáveis de ambiente por ambiente e deploy a cada push. |
 | IA | Claude (Opus 5.5) pelo **SDK oficial da Anthropic**, fora da recomendação do case (Mastra ou Vercel AI SDK) | Ver abaixo. |
-| Dados | Google Places API (New), oficial | Pedido do case. |
-| Banco | Nenhum | Não há usuário nem histórico para guardar. O cache de 24 h do Next resolve a repetição. |
+| Perfil no Google | Google Places API (New), oficial | Pedido do case. Também busca os vizinhos parecidos (Nearby Search). |
+| Avaliações completas | SerpApi (Google Maps Reviews) | Ver "Fontes extras". |
+| Instagram | Apify (`apify/instagram-profile-scraper`) | Ver "Fontes extras". |
+| Busca por IA | Claude com a ferramenta de pesquisa na web | Ver "Fontes extras". |
+| Banco | Supabase (Postgres), pela API REST | Recomendação do case. Guarda cada rodada para o histórico e serve de cache de 24 h. |
 
 ### Por que o SDK da Anthropic e não Mastra ou Vercel AI SDK
 
-O "agente" aqui é um fluxo com passos fixos: buscar o perfil, calcular a nota, ler as avaliações e montar o plano. Não existe decisão aberta que justifique um loop de ferramentas. Por isso:
+O agente é um fluxo com etapas conhecidas: buscar o perfil, ler as fontes extras em paralelo, calcular a nota, analisar e escrever os textos prontos. O código decide a ordem; a IA cuida da linguagem e da busca na web. Por isso:
 
-- **O código controla o fluxo, e a IA cuida só da parte de linguagem.** Busca e nota são determinísticas: o mesmo restaurante dá sempre a mesma nota, e a fórmula está à vista. A IA só agrupa temas e prioriza ações.
-- **Saída estruturada nativa** (`messages.parse` + Zod): a resposta já chega no formato do relatório, validada.
-- **Recursos que as camadas de abstração demoram a expor**: esforço do raciocínio, troca automática de modelo em caso de recusa (`fallbacks`) e devolução dos blocos de raciocínio na nova tentativa.
-- **Menos dependências.** Trocar de provedor depois afeta um arquivo só (`src/lib/analyze.ts`).
+- **O código controla o fluxo e a nota.** O mesmo restaurante dá sempre a mesma nota, com a fórmula à vista. A IA agrupa temas, prioriza ações, escreve textos e responde às perguntas da busca por IA.
+- **Saída estruturada nativa** (`messages.parse` + Zod) e **ferramenta de pesquisa na web do próprio servidor** (sem loop de ferramentas no nosso código).
+- **Recursos que as camadas de abstração demoram a expor**: esforço do raciocínio, troca automática de modelo em caso de recusa (`fallbacks`), retomada de `pause_turn` na pesquisa.
+- **Menos dependências.** Cada chamada à IA fica num arquivo (`analyze.ts`, `kit.ts`, `sources/ai-search.ts`).
 
-Se o fluxo virar um agente de verdade (por exemplo, pesquisar concorrentes ou perguntar a outras IAs "onde tomar café em Pinheiros"), a troca vale a pena. O Tool Runner do próprio SDK ou o Vercel AI SDK resolvem isso sem mudar o resto.
+## Tela de espera com o agente trabalhando
+
+A rota `/api/report` responde em NDJSON: uma linha por evento, enquanto as etapas rodam. A tela mostra cada etapa (na fila, trabalhando, pronto, não medido, falhou) com o que o agente encontrou ("290 avaliações", "Apareceu em 0 de 2 perguntas"). Os textos vêm dos dados reais, não de animação de enfeite. Fontes extras rodam em paralelo; se uma falha, o relatório sai sem ela e diz por quê.
 
 ## "Nada de número inventado": como é garantido
 
-1. **Tudo vira evidência numerada** antes de chegar na IA: `E1`–`E8` (campos do Google), `R1`–`R5` (avaliações) e `S0`–`S4` (notas calculadas). Cada uma diz o campo de origem.
-2. **A nota é calculada em código** (`src/lib/score.ts`), com 4 dimensões, pesos e fórmula escritos no relatório:
-   - Reputação (35%): nota média, de 3,0 (0 pontos) a 5,0 (100 pontos).
-   - Volume de avaliações (25%): escala logarítmica; 500 avaliações ou mais valem 100.
-   - Perfil completo (25%): horário 30, telefone 20, site 20, fotos 30 (proporcional até 10).
-   - Atividade recente (15%): idade da avaliação mais recente devolvida pela API.
-3. **A IA precisa citar ids em todo item.** `src/lib/validate.ts` confere cada item: se ele cita um id que não existe, ou escreve um número que não aparece nas evidências citadas, o item é recusado. A IA recebe a lista de erros e tem uma chance de refazer. Na segunda falha, o item é descartado e o relatório avisa.
-4. **Limites declarados na tela**: no máximo 5 avaliações e 10 fotos pela API, nenhuma informação sobre respostas do dono e nenhuma checagem de que o horário está certo.
+1. **Tudo vira evidência numerada** antes de chegar na IA, com a origem:
+   `E` perfil no Google · `R` as 5 avaliações da API oficial · `T` avaliações completas (`T0` é o resumo) · `I` Instagram · `B` perguntas à IA · `V` vizinhos (`V0` é a nota comparável do próprio restaurante) · `S` notas calculadas.
+2. **A nota é calculada em código** (`src/lib/score.ts`). Dimensões e pesos nominais:
+   - Reputação (35): nota média, de 3,0 (0 pontos) a 5,0 (100 pontos).
+   - Volume de avaliações (25): escala logarítmica; 500 ou mais valem 100.
+   - Perfil completo (25): horário 30, telefone 20, site 20, fotos 30 (proporcional até 10).
+   - Atividade recente (15): idade da avaliação mais recente devolvida pela API.
+   - Resposta às avaliações (15): % das avaliações lidas com resposta do dono.
+   - Instagram (10): posts em 30 dias (8+ = 70, 4–7 = 50, 1–3 = 25) + link na bio (30).
+   - Busca por IA (15): em quantas perguntas o restaurante apareceu.
+
+   **Dimensão sem dado fica "não medida" e sai da média**; os pesos das medidas são normalizados e a tela mostra o peso efetivo. Assim, a falta de uma chave não derruba a nota de ninguém.
+3. **A IA precisa citar ids em todo item.** `src/lib/validate.ts` recusa item que cita id inexistente ou escreve número ausente das evidências citadas. A análise tem uma nova tentativa; depois, o item é descartado e o relatório avisa. Os textos prontos passam pela mesma checagem (respostas só para as avaliações escolhidas pelo código).
+4. **Limites declarados na tela.**
+
+## Fontes extras
+
+### Avaliações completas e respostas do dono: SerpApi
+
+- **Por quê**: é a única opção que devolve, numa chamada simples, as avaliações públicas do Google Maps **com a resposta do dono**, que é o problema real do dono ("40 avaliações sem resposta"). Tem plano gratuito (250 buscas por mês) e aceita o mesmo `place_id` da API oficial.
+- **Alternativas**: a API do Google Business Profile é oficial e completa, mas exige que o dono faça login e que o Google aprove o acesso à API (semanas); fica como próximo passo quando houver login de dono. Outscraper é parecido e cobra por avaliação.
+- **Custo e limite**: lê as mais recentes primeiro, `SERPAPI_PAGES` páginas por relatório (padrão 3, cerca de 50 avaliações = 3 buscas). Com o cache de 24 h e o teto diário, cabe no plano gratuito para o uso do case.
+- **Risco**: SerpApi lê páginas públicas do Google, o que fica fora dos termos de uso do Google Maps. Para um produto vendido, migrar para o Business Profile.
+
+### Instagram: Apify
+
+- **Por quê**: a API oficial do Instagram só funciona com o dono conectado. O Apify lê o perfil público (bio, link na bio, 12 posts mais recentes com data) por chamada síncrona, com crédito gratuito mensal; custa frações de centavo por perfil.
+- **Qual perfil**: o `@` informado no campo opcional ou, se ele estiver vazio, o Instagram cadastrado como site no Google. Perfil privado não é lido.
+
+### Busca por IA: Claude com pesquisa na web
+
+- O raio-x faz 2 perguntas de cliente ("Me indica uma boa opção de padaria em Pinheiros, São Paulo?") a uma IA com pesquisa na web e o **código** confere se o nome aparece na resposta (`mentioned` em `src/lib/metrics.ts`, testado). A tela mostra quem a IA indicou e as fontes que ela consultou.
+- É uma amostra, não "o ChatGPT": outras IAs podem responder diferente, e a tela diz isso.
+
+### Vizinhos parecidos: Google Places Nearby Search
+
+- Mesmo tipo principal num raio de 1,5 km, ordenados por popularidade; os 3 primeiros. A comparação usa uma **nota comparável** (reputação, volume e perfil completo, com os mesmos pesos), porque é o que dá para medir igual em todos.
+
+## Histórico
+
+- Tabela `raiox_reports` no Supabase (`supabase/migrations/`): uma linha por rodada, com o relatório completo e um resumo (`Summary`) com as medidas que se comparam de um mês para o outro.
+- RLS ligado e **sem políticas**: só a chave `service_role`, usada no servidor, lê e escreve. A chave pública não acessa a tabela.
+- O mesmo restaurante em menos de 24 h devolve a rodada guardada (sem gastar fontes). Depois disso, uma nova rodada entra no histórico e a tela mostra "O que mudou desde DD/MM" (melhorou ou piorou).
+- Sem Supabase configurado, o app funciona igual, com cache em memória e sem histórico.
 
 ## Chaves e limite de gasto (teto de US$ 10)
 
-- As chaves ficam só nas variáveis de ambiente da Vercel, sem prefixo `NEXT_PUBLIC_`, e são lidas apenas em `src/lib/*.ts` marcados com `server-only`. O navegador conversa só com `/api/*`.
-- **Proteção em camadas**, da mais forte para a mais fraca:
-  1. **Cotas diárias no Google Cloud** (Google Maps Platform > Cotas): *Place Details* em 30 por dia e *Autocomplete* em 300 por dia. É a faixa gratuita mensal dividida por 31: 1.000 detalhes no SKU Enterprise + Atmosphere e 10.000 autocompletes. Com isso, o gasto no Google fica em zero, mesmo se o app for atacado.
-  2. **Chave do Google restrita** à Places API (New). Uma chave de servidor não aceita restrição por site, e a Vercel não tem IP fixo; por isso a restrição é por API, o que impede o uso da chave em outros serviços.
+- Chaves só nas variáveis de ambiente da Vercel, sem `NEXT_PUBLIC_`, lidas em arquivos `server-only`. O navegador conversa só com `/api/*`.
+- **Proteção em camadas**:
+  1. **Cotas diárias no Google Cloud**: *Place Details* em 30/dia e *Autocomplete* em 300/dia (faixa gratuita mensal dividida por 31). Nearby Search também tem 1.000 gratuitos por mês; com o teto de relatórios, fica dentro.
+  2. **Chave do Google restrita** à Places API (New).
   3. **Limite de gasto mensal na Anthropic** (Console > Limits).
-  4. **No app**: 5 relatórios por IP por hora, 60 buscas por IP a cada 10 minutos e um teto diário de relatórios (`REPORT_DAILY_LIMIT`, padrão 50). O mesmo restaurante, consultado de novo em 24 h, sai do cache sem gastar nada.
-  5. **Autocomplete com `sessionToken`**: as buscas de uma mesma digitação são agrupadas. O relatório guardado em cache chama os detalhes sem o token, então cada autocomplete conta na cota de 10.000 gratuitos por mês. Esse é o motivo da cota diária de 300.
-- *Atalho conhecido*: o limite do app fica na memória de cada instância da função na Vercel, então não é global. Com tráfego real, trocar por Upstash Redis (integração da Vercel). As camadas 1 e 3 são as que garantem o teto.
-- Custo estimado por relatório novo: 1 chamada de Place Details com avaliações (SKU Place Details Enterprise + Atmosphere: 1.000 gratuitos por mês, depois US$ 25 por mil) e 1 a 2 chamadas da Claude Opus 5.5 (US$ 4 por milhão de tokens de entrada e US$ 20 por milhão de saída), algo na casa de US$ 0,10.
-
-## Bônus de avaliações completas: não feito
-
-A API oficial devolve só 5 avaliações. Para ler todas seria preciso outra fonte (SerpApi, Outscraper ou a API do Perfil da Empresa do Google, que exige o dono logado). Ficou fora desta versão para priorizar a garantia de fonte no mínimo pedido. O melhor próximo passo é a **API do Google Business Profile com login do dono**: é oficial, traz todas as avaliações e, principalmente, **mostra quais estão sem resposta**, que é o problema real do dono ("40 avaliações sem resposta"). Fontes de raspagem são mais rápidas de integrar, mas violam os termos do Google e quebram sem aviso.
+  4. **Planos gratuitos da SerpApi e do Apify**: ao esgotar, a fonte para e o relatório mostra "não medido"; não há cobrança sem cartão.
+  5. **No app**: 5 relatórios por IP por hora, teto diário (`REPORT_DAILY_LIMIT`, padrão 20) e cache de 24 h por restaurante.
+- *Atalho conhecido*: o limite por IP fica na memória de cada instância. As camadas 1, 3 e 4 garantem o teto.
+- **Custo estimado por relatório novo**: Claude (análise, textos prontos e 2 perguntas com até 3 pesquisas cada, US$ 10 por mil pesquisas) fica na casa de US$ 0,30 a 0,50. Google, SerpApi e Apify ficam nos planos gratuitos.
 
 ## Interface
 
-- Desenhada primeiro para computador (o dono lê o relatório com calma) e revisada em 390 px.
-- A ordem segue a pergunta do dono: nota (como estou), plano de ação (o que fazer), depois o que os clientes falam, dados e fontes.
-- Cada afirmação mostra chips de fonte (`E2`, `R1`) que levam à evidência na própria página.
-- Amarelo só no destaque da ação 1 ("Comece por aqui"), um por tela, como pede a marca.
+- Identidade visual do site do Remy (tokens de cor, cantos, sombras, faixa azul com granulado, Caveat, sublinhado amarelo à mão por trás da palavra).
+- Desenhada primeiro para computador e revisada em 390 px.
+- A ordem segue a pergunta do dono: nota e plano (como estou e o que fazer), histórico (melhorei?), coisas prontas (já faço agora), depois o detalhe de cada fonte.
+- Cada afirmação mostra chips de fonte que levam à evidência na própria página (abrindo a lista recolhida quando preciso).

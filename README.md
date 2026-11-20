@@ -25,4 +25,8 @@ pnpm build
 
 1. **Google Cloud**: crie um projeto, ative o faturamento e a **Places API (New)**. Crie uma chave e restrinja-a a essa API. Em *Cotas*, limite Place Details a 30 por dia e Autocomplete a 300 por dia (veja DECISOES.md).
 2. **Anthropic**: crie uma chave em console.anthropic.com e defina um limite de gasto mensal.
-3. **Vercel**: importe o repositório e cadastre `GOOGLE_PLACES_API_KEY` e `ANTHROPIC_API_KEY` em *Settings > Environment Variables*. Faça o deploy.
+3. **Opcionais** (sem elas, a seção aparece como "não configurado"):
+   - **SerpApi** (avaliações completas): crie a conta grátis em serpapi.com e copie a *Private API Key*.
+   - **Apify** (Instagram): crie a conta grátis em apify.com e copie o *Personal API token* em Settings > API & Integrations.
+   - **Supabase** (histórico): crie um projeto em supabase.com, abra o *SQL Editor* e rode `supabase/migrations/20261120000000_raiox_reports.sql`. Copie a *Project URL* e a chave *service_role* em Project Settings > API.
+4. **Vercel**: em *Settings > Environment Variables*, cadastre as variáveis do `.env.example` que você tiver e faça um *Redeploy*.

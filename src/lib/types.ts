@@ -2,10 +2,11 @@
 
 /** Um fato com fonte. Toda afirmação do relatório aponta para um ou mais destes ids. */
 export type Evidence = {
-  id: string; // "E1", "E2"... para dados do perfil; "R1"... para avaliações; "S1"... para notas calculadas
+  id: string; // E = perfil no Google, R = avaliações da API oficial, T = todas as avaliações lidas,
+  // I = Instagram, B = busca por IA, V = vizinhos, S = notas calculadas
   label: string;
   value: string;
-  source: string; // de onde veio, em texto curto: "Google Places API, campo rating"
+  source: string;
   url?: string;
 };
 
@@ -15,13 +16,16 @@ export type Review = Evidence & {
   publishTime?: string;
   relativeTime?: string;
   text: string;
+  /** Resposta do dono, quando a fonte informa (só nas avaliações completas). */
+  ownerReply?: string;
+  answered?: boolean;
 };
 
 export type Dimension = {
   id: string; // "S1"... (também é uma evidência)
   label: string;
-  score: number; // 0 a 100
-  weight: number; // 0 a 1
+  score: number | null; // null = não medido
+  weight: number; // peso nominal; o peso efetivo é normalizado entre as medidas
   explanation: string;
   evidenceIds: string[];
 };
@@ -31,11 +35,7 @@ export type ScoreResult = {
   dimensions: Dimension[];
 };
 
-export type Theme = {
-  tema: string;
-  resumo: string;
-  avaliacoes: string[];
-};
+export type Theme = { tema: string; resumo: string; avaliacoes: string[] };
 
 export type Level = "alto" | "medio" | "baixo";
 
@@ -55,17 +55,87 @@ export type Analysis = {
   avisos: string[];
 };
 
+/** Estado de cada fonte extra: o relatório diz quando algo não foi medido e por quê. */
+export type ModuleStatus = { status: "ok" | "off" | "error" | "empty"; message?: string };
+
+export type FullReviews = ModuleStatus & {
+  total?: number; // total de avaliações no Google segundo a fonte
+  read: number;
+  answered: number;
+  negative: number; // nota 3 ou menos
+  negativeUnanswered: number;
+  items: Review[];
+};
+
+export type Instagram = ModuleStatus & {
+  handle?: string;
+  url?: string;
+  biography?: string;
+  externalUrl?: string;
+  followers?: number;
+  posts30d?: number;
+  lastPostDays?: number | null;
+  sampled?: number; // quantos posts recentes a fonte devolveu
+};
+
+export type AiQuestion = { id: string; question: string; appeared: boolean; places: string[]; sources: string[] };
+export type AiSearch = ModuleStatus & { questions: AiQuestion[] };
+
+export type Neighbor = {
+  id: string; // V1...
+  name: string;
+  rating?: number;
+  userRatingCount?: number;
+  photos: number;
+  hasHours: boolean;
+  hasPhone: boolean;
+  hasWebsite: boolean;
+  comparable: number;
+  mapsUrl?: string;
+};
+export type Neighbors = ModuleStatus & { self?: number; items: Neighbor[] };
+
+export type Kit = {
+  respostas: { avaliacao: string; texto: string }[];
+  bio?: { texto: string; evidencias: string[] };
+  post?: { legenda: string; foto: string; evidencias: string[] };
+  avisos: string[];
+};
+
 export type Report = {
-  place: {
-    id: string;
-    name: string;
-    address?: string;
-    type?: string;
-    mapsUrl?: string;
-  };
+  place: { id: string; name: string; address?: string; type?: string; mapsUrl?: string };
   fetchedAt: string;
   score: ScoreResult;
   evidence: Evidence[];
   reviews: Review[];
   analysis: Analysis;
+  fullReviews: FullReviews;
+  instagram: Instagram;
+  aiSearch: AiSearch;
+  neighbors: Neighbors;
+  kit: Kit;
 };
+
+/** Resumo guardado a cada rodada, para comparar um mês com o outro. */
+export type Summary = {
+  overall: number;
+  dims: Record<string, number | null>;
+  rating?: number;
+  userRatingCount?: number;
+  photos: number;
+  answeredPct?: number | null;
+  posts30d?: number | null;
+  aiHits?: number | null;
+  aiTotal?: number | null;
+  instagramHandle?: string;
+};
+
+export type HistoryEntry = { id: string; createdAt: string; summary: Summary };
+
+export type StepId = "perfil" | "avaliacoes" | "instagram" | "vizinhos" | "busca" | "nota" | "analise" | "kit" | "historico";
+
+/** Eventos que a rota manda, um por linha (NDJSON), enquanto o agente trabalha. */
+export type ProgressEvent =
+  | { type: "step"; step: StepId; status: "running" | "done" | "skipped" | "error"; detail?: string }
+  | { type: "done"; report: Report; history: HistoryEntry[]; historyEnabled: boolean; cached: boolean }
+  | { type: "error"; message: string };

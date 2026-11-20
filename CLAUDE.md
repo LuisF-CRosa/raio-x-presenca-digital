@@ -6,14 +6,19 @@ Para qualquer mudança, abra a skill `raio-x-workflow` (`.claude/skills/raio-x-w
 
 ## Mapa
 
-- `src/lib/places.ts`: Google Places API (New): autocomplete, detalhes e conversão em evidências numeradas.
-- `src/lib/score.ts`: nota geral e dimensões, calculadas em código.
-- `src/lib/analyze.ts`: Claude lê as evidências e devolve temas e as 3 ações (saída estruturada em Zod).
-- `src/lib/validate.ts`: descarta item sem fonte ou com número que não está nas fontes citadas.
-- `src/lib/report.ts`: monta o relatório e guarda por 24 h por restaurante.
-- `src/app/api/*`: rotas com limite de uso por IP.
-- `src/components/*`: busca (combobox) e relatório.
+- `src/lib/places.ts`: Google Places API (New): autocomplete, detalhes, vizinhos (Nearby Search) e evidências E/R.
+- `src/lib/sources/`: fontes extras: `reviews-full.ts` (SerpApi), `instagram.ts` (Apify), `ai-search.ts` (Claude com pesquisa na web).
+- `src/lib/extra-evidence.ts`: fontes extras viram evidências T/I/B/V.
+- `src/lib/score.ts`: nota geral e dimensões, calculadas em código; dimensão sem dado sai da média.
+- `src/lib/metrics.ts`: funções puras (respostas, Instagram, nome citado pela IA, piores avaliações, comparação do histórico).
+- `src/lib/analyze.ts` e `src/lib/kit.ts`: Claude com saída estruturada (temas e 3 ações; respostas, bio e post).
+- `src/lib/validate.ts`: descarta item sem fonte ou com número fora das fontes citadas.
+- `src/lib/report.ts`: orquestra as etapas, emite o progresso e guarda no histórico.
+- `src/lib/db.ts` + `supabase/migrations/`: histórico no Supabase (opcional).
+- `src/app/api/report/route.ts`: responde em NDJSON (um evento por linha) para a tela de espera.
+- `src/components/`: busca, tela de espera (`progress.tsx`) e relatório.
 
 ## Estado atual
 
-- 2026-11-20: primeira versão completa. Ainda sem chaves; não publicada na Vercel.
+- 2026-11-20: primeira versão publicada em https://raio-x-de-presenca-digital-de-resta.vercel.app, com a identidade do site do Remy.
+- 2026-11-20: avaliações completas, Instagram, busca por IA, vizinhos, coisas prontas, tela de espera e histórico. SerpApi, Apify e Supabase dependem das chaves na Vercel.

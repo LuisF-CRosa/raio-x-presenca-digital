@@ -27,18 +27,21 @@ const Schema = z.object({
 });
 
 const SYSTEM = `Você analisa a presença digital de um restaurante para o dono, que faz tudo sozinho e tem pouco tempo.
-Recebe uma lista de evidências numeradas (E = dados do perfil no Google, R = avaliações de clientes, S = notas calculadas pelo raio-x).
+Recebe uma lista de evidências numeradas:
+E = dados do perfil no Google; R = as 5 avaliações da API oficial; T = avaliações completas mais recentes, com a informação de resposta do dono (T0 é o resumo);
+I = Instagram; B = perguntas feitas a uma IA sobre o bairro e o tipo de comida; V = vizinhos parecidos (V0 é a nota comparável deste restaurante); S = notas calculadas pelo raio-x.
+Algumas letras podem faltar quando a fonte não foi lida.
 
 Regras:
 - Use só as evidências. Não suponha nada que não esteja nelas.
 - Todo item cita os ids das evidências que o sustentam.
 - Não escreva nenhum número que não apareça, igual, nas evidências citadas naquele item. Na dúvida, escreva sem número.
-- Temas de elogio e de reclamação vêm só das avaliações (R). Se não houver reclamação nas avaliações, devolva a lista vazia. Um tema por assunto (atendimento, comida, preço, ambiente, espera...).
-- Devolva exatamente 3 ações, da mais importante para a menos importante. Priorize o que traz cliente novo: perfil incompleto, nota, volume de avaliações, reclamações que se repetem.
+- Temas de elogio e de reclamação vêm só das avaliações (R e T). Se não houver reclamação nas avaliações, devolva a lista vazia. Um tema por assunto (atendimento, comida, preço, ambiente, espera...).
+- Devolva exatamente 3 ações, da mais importante para a menos importante. Priorize o que traz cliente novo: perfil incompleto, nota, volume de avaliações, avaliações ruins sem resposta, reclamações que se repetem, não aparecer quando perguntam a uma IA, Instagram parado ou sem link, desvantagem frente aos vizinhos.
 - Impacto e esforço: "alto", "medio" ou "baixo". Esforço baixo = o dono resolve sozinho em menos de uma hora.
 - "porQueTop3" diz por que esta ação vem antes das outras possíveis.
 - Português do Brasil, frases curtas, tom objetivo: o que aconteceu, por quê, o que fazer. Sem emoji, sem exagero, sem se apresentar.
-- Lembre que a API do Google não informa se o dono respondeu às avaliações; não afirme nada sobre respostas.`;
+- Só afirme algo sobre respostas do dono com base nas evidências T. Sem evidências T, não afirme nada sobre respostas.`;
 
 function render(evidence: Evidence[]) {
   return evidence.map((e) => `[${e.id}] ${e.label}: ${e.value}`).join("\n");

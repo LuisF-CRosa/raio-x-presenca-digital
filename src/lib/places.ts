@@ -58,6 +58,9 @@ const FIELDS = [
   "regularOpeningHours",
   "businessStatus",
   "primaryTypeDisplayName",
+  "primaryType",
+  "location",
+  "addressComponents",
   "photos",
   "reviews",
 ].join(",");
@@ -74,6 +77,9 @@ export type PlaceDetails = {
   regularOpeningHours?: { weekdayDescriptions?: string[] };
   businessStatus?: string;
   primaryTypeDisplayName?: { text: string };
+  primaryType?: string;
+  location?: { latitude: number; longitude: number };
+  addressComponents?: { longText: string; types: string[] }[];
   photos?: unknown[];
   reviews?: {
     rating?: number;
@@ -154,4 +160,51 @@ export function toEvidence(p: PlaceDetails): { evidence: Evidence[]; reviews: Re
   });
 
   return { evidence, reviews };
+}
+
+/** Bairro e cidade a partir dos componentes do endereço. */
+export function neighborhood(p: PlaceDetails): { bairro?: string; cidade?: string } {
+  const find = (...types: string[]) => p.addressComponents?.find((c) => types.some((t) => c.types.includes(t)))?.longText;
+  return {
+    bairro: find("sublocality_level_1", "sublocality", "neighborhood"),
+    cidade: find("locality", "administrative_area_level_2"),
+  };
+}
+
+export type NearbyPlace = {
+  id: string;
+  displayName?: { text: string };
+  rating?: number;
+  userRatingCount?: number;
+  googleMapsUri?: string;
+  photos?: unknown[];
+  regularOpeningHours?: { weekdayDescriptions?: string[] };
+  nationalPhoneNumber?: string;
+  websiteUri?: string;
+};
+
+/** Lugares do mesmo tipo num raio de 1,5 km, os mais populares primeiro. */
+export async function nearby(p: PlaceDetails): Promise<NearbyPlace[]> {
+  if (!p.location || !p.primaryType) return [];
+  const res = await fetch(`${BASE}/places:searchNearby`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Goog-Api-Key": key(),
+      "X-Goog-FieldMask":
+        "places.id,places.displayName,places.rating,places.userRatingCount,places.googleMapsUri,places.photos,places.regularOpeningHours,places.nationalPhoneNumber,places.websiteUri",
+    },
+    body: JSON.stringify({
+      includedPrimaryTypes: [p.primaryType],
+      maxResultCount: 6,
+      rankPreference: "POPULARITY",
+      languageCode: "pt-BR",
+      regionCode: "br",
+      locationRestriction: { circle: { center: p.location, radius: 1500 } },
+    }),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Nearby Search falhou: ${res.status}`);
+  const data = (await res.json()) as { places?: NearbyPlace[] };
+  return (data.places ?? []).filter((x) => x.id !== p.id);
 }
