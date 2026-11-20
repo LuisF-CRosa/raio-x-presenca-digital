@@ -1,0 +1,56 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+Dono de restaurante, café ou bar de bairro que faz tudo sozinho. Tem pouco tempo e nenhuma paciência para jargão. Não sabe que tem avaliações sem resposta, que o horário no Maps pode estar errado ou que o concorrente aparece quando alguém pede indicação a uma IA. Lê o relatório principalmente no computador, com calma (decisão de 2026-11-20); o celular precisa funcionar bem, mas não é o desenho principal.
+
+## Product Purpose
+
+O dono digita o nome do restaurante, escolhe na lista do Google e recebe um relatório: como o restaurante aparece para quem ainda não o conhece e as 3 ações que mais trazem cliente novo. Sucesso é o dono saber, em poucos minutos, o que fazer primeiro e por quê.
+
+## Positioning
+
+- **Prova em toda afirmação.** Cada frase cita a fonte (campo da API do Google, avaliação ou cálculo do raio-x); número da IA sem fonte é descartado antes de chegar ao dono.
+- **Ligado ao que o Remy já faz.** O Remy é o sócio de crescimento do dono: hoje faz o cliente voltar (cartão fidelidade na carteira do celular, mensagens no WhatsApp). O raio-x é o primeiro passo para trazer o cliente novo, com agentes de IA.
+- **Feito para quem faz tudo sozinho.** Só 3 ações, com impacto e esforço declarados, em vez de um painel cheio de métricas.
+
+## Operating Context
+
+Case de estágio para o Remy: protótipo com URL pública, avaliado pelo time do Remy. Donos reais podem testar, mas ainda não é produto vendido. A URL pública exige limite de uso para proteger os créditos (teto de US$ 10).
+
+## Capabilities and Constraints
+
+- Entrada pelo nome com escolha na lista do Google (Places API (New), oficial).
+- Dados do perfil: nota, volume de avaliações, fotos, horário e as avaliações que a API devolve.
+- Limites da API que o produto declara e não esconde: no máximo 5 avaliações, escolhidas pelo Google; no máximo 10 fotos; nenhuma informação sobre respostas do dono; nenhuma checagem de que o horário está certo.
+- Nota geral explicável em dimensões, calculada em código; a IA só agrupa temas e prioriza ações.
+- Chaves só em variáveis de ambiente do servidor; nunca no código, no repositório ou no navegador.
+- Em aberto: bônus de avaliações completas (fonte extra ainda não escolhida; ver `DECISOES.md`).
+
+## Brand Commitments
+
+- Português, sempre em sentence case ("Ver plano de ação", não "Ver Plano de Ação").
+- A IA fala em 3ª pessoa e nunca vira personagem: "Sugestão do Remy", nunca "Oi, eu sou o Remy".
+- Tom objetivo com o dono: o que aconteceu, por quê, o que fazer.
+- Sem emoji, sem gradiente roxo, sem mascote.
+- Paleta e tipografia dadas pelo Remy, fixas: azul royal #1B3EA4 (principal, botões, destaques), tinta #12224F (texto, nunca preto puro), branco papel #FAF9F7 (fundo, com cartões brancos por cima), amarelo fosco #E1C463 (celebração e um destaque por tela, com moderação); Manrope em títulos e texto, IBM Plex Mono em dados e números alinhados; cantos de 12 a 16 px nos cartões.
+
+## Evidence on Hand
+
+- **Logo oficial do Remy:** existe, mas o arquivo ainda não está no repositório (hoje o topo usa o nome em texto). Pedir o arquivo antes de usar; não redesenhar o logo.
+- **Restaurantes reais para teste:** existe uma lista para validar o relatório; ainda não está no repositório.
+- **Não existem:** depoimentos, números de resultado ou casos de clientes. Não inventar nenhum.
+
+## Product Principles
+
+1. Sem fonte, não entra: preferir não afirmar a afirmar sem prova.
+2. Dizer o que fazer, não só o que está errado: toda constatação leva a uma ação com esforço declarado.
+3. Respeitar o tempo do dono: menos itens, em ordem de importância.
+4. Declarar os limites dos dados em vez de escondê-los.
+5. Ser o primeiro passo do sócio de crescimento: trazer o cliente novo que o Remy depois faz voltar.

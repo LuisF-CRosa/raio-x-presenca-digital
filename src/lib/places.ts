@@ -1,0 +1,157 @@
+import "server-only";
+import type { Evidence, Review } from "./types";
+
+// Google Places API (New). A chave só existe no servidor (variável de ambiente da Vercel).
+const BASE = "https://places.googleapis.com/v1";
+
+function key() {
+  const k = process.env.GOOGLE_PLACES_API_KEY;
+  if (!k) throw new Error("GOOGLE_PLACES_API_KEY não configurada");
+  return k;
+}
+
+export type Suggestion = { placeId: string; main: string; secondary: string };
+
+export async function autocomplete(input: string, sessionToken: string): Promise<Suggestion[]> {
+  const res = await fetch(`${BASE}/places:autocomplete`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key() },
+    body: JSON.stringify({
+      input,
+      sessionToken,
+      languageCode: "pt-BR",
+      regionCode: "br",
+      includedPrimaryTypes: ["restaurant", "cafe", "bar", "bakery", "meal_takeaway"],
+    }),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Autocomplete falhou: ${res.status}`);
+  const data = (await res.json()) as {
+    suggestions?: {
+      placePrediction?: {
+        placeId: string;
+        structuredFormat?: { mainText?: { text: string }; secondaryText?: { text: string } };
+        text?: { text: string };
+      };
+    }[];
+  };
+  return (data.suggestions ?? [])
+    .map((s) => s.placePrediction)
+    .filter((p) => p !== undefined)
+    .map((p) => ({
+      placeId: p.placeId,
+      main: p.structuredFormat?.mainText?.text ?? p.text?.text ?? "",
+      secondary: p.structuredFormat?.secondaryText?.text ?? "",
+    }));
+}
+
+// Só os campos usados. Cada campo pedido custa; a lista é o contrato com o relatório.
+const FIELDS = [
+  "id",
+  "displayName",
+  "formattedAddress",
+  "googleMapsUri",
+  "websiteUri",
+  "nationalPhoneNumber",
+  "rating",
+  "userRatingCount",
+  "regularOpeningHours",
+  "businessStatus",
+  "primaryTypeDisplayName",
+  "photos",
+  "reviews",
+].join(",");
+
+export type PlaceDetails = {
+  id: string;
+  displayName?: { text: string };
+  formattedAddress?: string;
+  googleMapsUri?: string;
+  websiteUri?: string;
+  nationalPhoneNumber?: string;
+  rating?: number;
+  userRatingCount?: number;
+  regularOpeningHours?: { weekdayDescriptions?: string[] };
+  businessStatus?: string;
+  primaryTypeDisplayName?: { text: string };
+  photos?: unknown[];
+  reviews?: {
+    rating?: number;
+    text?: { text: string };
+    originalText?: { text: string };
+    publishTime?: string;
+    relativePublishTimeDescription?: string;
+    authorAttribution?: { displayName?: string };
+    googleMapsUri?: string;
+  }[];
+};
+
+export async function placeDetails(placeId: string, sessionToken?: string): Promise<PlaceDetails> {
+  const qs = new URLSearchParams({ languageCode: "pt-BR", regionCode: "br" });
+  if (sessionToken) qs.set("sessionToken", sessionToken);
+  const res = await fetch(`${BASE}/places/${encodeURIComponent(placeId)}?${qs}`, {
+    headers: { "X-Goog-Api-Key": key(), "X-Goog-FieldMask": FIELDS },
+    cache: "no-store",
+  });
+  if (res.status === 404) throw new Error("Restaurante não encontrado no Google");
+  if (!res.ok) throw new Error(`Place Details falhou: ${res.status}`);
+  return (await res.json()) as PlaceDetails;
+}
+
+const STATUS: Record<string, string> = {
+  OPERATIONAL: "Em funcionamento",
+  CLOSED_TEMPORARILY: "Fechado temporariamente",
+  CLOSED_PERMANENTLY: "Fechado permanentemente",
+};
+
+/** Transforma a resposta da API em fatos numerados, cada um com o campo de origem. */
+export function toEvidence(p: PlaceDetails): { evidence: Evidence[]; reviews: Review[] } {
+  const src = (field: string) => `Google Places API, campo ${field}`;
+  const url = p.googleMapsUri;
+  const photos = p.photos?.length ?? 0;
+  const hours = p.regularOpeningHours?.weekdayDescriptions;
+
+  const evidence: Evidence[] = [
+    { id: "E1", label: "Nota média no Google", value: p.rating != null ? p.rating.toFixed(1).replace(".", ",") : "sem nota", source: src("rating"), url },
+    { id: "E2", label: "Total de avaliações no Google", value: p.userRatingCount != null ? String(p.userRatingCount) : "0", source: src("userRatingCount"), url },
+    {
+      id: "E3",
+      label: "Fotos no perfil",
+      // A API devolve no máximo 10 fotos; 10 quer dizer "10 ou mais".
+      value: photos >= 10 ? "10 ou mais" : String(photos),
+      source: `${src("photos")} (a API devolve no máximo 10)`,
+      url,
+    },
+    { id: "E4", label: "Horário de funcionamento", value: hours?.length ? hours.join("; ") : "não informado", source: src("regularOpeningHours"), url },
+    { id: "E5", label: "Telefone", value: p.nationalPhoneNumber ?? "não informado", source: src("nationalPhoneNumber"), url },
+    { id: "E6", label: "Site", value: p.websiteUri ?? "não informado", source: src("websiteUri"), url: p.websiteUri ?? url },
+    { id: "E7", label: "Situação do negócio", value: STATUS[p.businessStatus ?? ""] ?? "não informada", source: src("businessStatus"), url },
+    {
+      id: "E8",
+      label: "Avaliações devolvidas pela API",
+      value: String(p.reviews?.length ?? 0),
+      source: `${src("reviews")} (a API devolve no máximo 5, escolhidas pelo Google)`,
+      url,
+    },
+  ];
+
+  const reviews: Review[] = (p.reviews ?? []).map((r, i) => {
+    const text = r.text?.text ?? r.originalText?.text ?? "";
+    const author = r.authorAttribution?.displayName ?? "Anônimo";
+    const rating = r.rating ?? 0;
+    return {
+      id: `R${i + 1}`,
+      label: `Avaliação de ${author}`,
+      value: `${rating} estrelas: ${text}`,
+      source: src("reviews"),
+      url: r.googleMapsUri ?? url,
+      author,
+      rating,
+      publishTime: r.publishTime,
+      relativeTime: r.relativePublishTimeDescription,
+      text,
+    };
+  });
+
+  return { evidence, reviews };
+}
