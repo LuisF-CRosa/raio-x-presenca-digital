@@ -598,7 +598,6 @@ export function Presentation({ report, history, historyEnabled, onInstagram }: P
       </nav>
 
       <div className="deck-stage">
-        {arrow("prev")}
         <div
           className="deck-pile"
           onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
@@ -637,7 +636,17 @@ export function Presentation({ report, history, historyEnabled, onInstagram }: P
             );
           })}
         </div>
-        {arrow("next")}
+        {/* no computador as setas ficam dos lados (display: contents); no celular, numa faixa presa embaixo */}
+        <div className="deck-bar">
+          {arrow("prev")}
+          <p className="deck-counter" aria-hidden="true">
+            <span className="num">
+              {i + 1} de {N}
+            </span>
+            <strong>{slides[i].nav}</strong>
+          </p>
+          {arrow("next")}
+        </div>
       </div>
 
       <div className="deck-dots" role="group" aria-label="Cards">
