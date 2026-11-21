@@ -470,41 +470,73 @@ export function Presentation({ report, history, historyEnabled, onInstagram, onF
   });
 
   const [index, setIndex] = useState(0);
+  const [dir, setDir] = useState<"next" | "prev">("next");
   const i = Math.min(index, slides.length - 1);
-  const titleRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const first = useRef(true);
+  const touch = useRef<{ x: number; y: number } | null>(null);
 
-  // Ao trocar de tela: volta ao topo e leva o foco para o conteúdo novo (leitor de tela anuncia).
+  const go = (n: number) => {
+    if (n < 0 || n >= slides.length || n === i) return;
+    setDir(n > i ? "next" : "prev");
+    setIndex(n);
+  };
+
+  // Ao trocar de card: leva o foco para o card novo (leitor de tela anuncia) e só rola se o topo sumiu da tela.
   useEffect(() => {
     if (first.current) {
       first.current = false;
       return;
     }
-    titleRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    titleRef.current?.focus({ preventScroll: true });
+    const el = cardRef.current;
+    if (!el) return;
+    if (el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    el.focus({ preventScroll: true });
   }, [i]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest("input, textarea")) return;
-      if (e.key === "ArrowRight") setIndex((n) => Math.min(n + 1, slides.length - 1));
-      if (e.key === "ArrowLeft") setIndex((n) => Math.max(n - 1, 0));
+      if (e.key === "ArrowRight") go(i + 1);
+      if (e.key === "ArrowLeft") go(i - 1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [slides.length]);
+  });
 
   const slide = slides[i];
   const next = slides[i + 1];
   const prevSlide = slides[i - 1];
 
+  const arrow = (side: "prev" | "next") => {
+    const target = side === "next" ? next : prevSlide;
+    return (
+      <div className={`deck-arrow-wrap deck-arrow-${side}`}>
+        <button
+          type="button"
+          className="deck-arrow"
+          onClick={() => go(side === "next" ? i + 1 : i - 1)}
+          disabled={!target}
+          aria-label={target ? `${side === "next" ? "Próximo" : "Anterior"}: ${target.nav}` : side === "next" ? "Último card" : "Primeiro card"}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d={side === "next" ? "M9 5l7 7-7 7" : "M15 5l-7 7 7 7"} />
+          </svg>
+        </button>
+        <span className="deck-arrow-label" aria-hidden="true">
+          {target?.nav ?? ""}
+        </span>
+      </div>
+    );
+  };
+
   return (
-    <section className="deck" aria-label={`Raio-x de ${place.name}`}>
+    <section className="deck" aria-roledescription="carrossel" aria-label={`Raio-x de ${place.name}`}>
       <nav className="deck-nav" aria-label="Assuntos do raio-x">
         <ol>
           {slides.map((s, n) => (
             <li key={s.id}>
-              <button type="button" className={n === i ? "deck-chip current" : n < i ? "deck-chip seen" : "deck-chip"} aria-current={n === i ? "step" : undefined} onClick={() => setIndex(n)}>
+              <button type="button" className={n === i ? "deck-chip current" : n < i ? "deck-chip seen" : "deck-chip"} aria-current={n === i ? "step" : undefined} onClick={() => go(n)}>
                 <span className="num">{n + 1}</span> {s.nav}
               </button>
             </li>
@@ -512,29 +544,47 @@ export function Presentation({ report, history, historyEnabled, onInstagram, onF
         </ol>
       </nav>
 
-      <div className="card deck-card" ref={titleRef} tabIndex={-1} aria-live="polite">
-        <p className="deck-step num">
-          {i + 1} de {slides.length}
-        </p>
-        <div key={slide.id} className="deck-body">
-          {slide.body}
+      <div className="deck-stage">
+        {arrow("prev")}
+        <div
+          className="card deck-card"
+          ref={cardRef}
+          tabIndex={-1}
+          aria-live="polite"
+          aria-roledescription="card"
+          aria-label={`${i + 1} de ${slides.length}: ${slide.nav}`}
+          onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
+          onTouchEnd={(e) => {
+            const t = touch.current;
+            touch.current = null;
+            if (!t) return;
+            const dx = e.changedTouches[0].clientX - t.x;
+            const dy = e.changedTouches[0].clientY - t.y;
+            // só conta como deslizar se o gesto for claramente para o lado
+            if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? i + 1 : i - 1);
+          }}
+        >
+          <p className="deck-step num">
+            {i + 1} de {slides.length}
+          </p>
+          <div key={slide.id} className={`deck-body deck-from-${dir}`}>
+            {slide.body}
+            {!next && (
+              <button type="button" className="btn-big btn-solid deck-end" onClick={onFull}>
+                Ver relatório completo
+              </button>
+            )}
+          </div>
         </div>
+        {arrow("next")}
       </div>
 
-      <div className="deck-controls">
-        <button type="button" className="btn-big btn-outline" onClick={() => setIndex(i - 1)} disabled={!prevSlide}>
-          Voltar
-        </button>
-        {next ? (
-          <button type="button" className="btn-big btn-solid" onClick={() => setIndex(i + 1)}>
-            Próximo: {next.nav}
-          </button>
-        ) : (
-          <button type="button" className="btn-big btn-solid" onClick={onFull}>
-            Ver relatório completo
-          </button>
-        )}
+      <div className="deck-dots" role="group" aria-label="Cards">
+        {slides.map((s, n) => (
+          <button key={s.id} type="button" className={n === i ? "deck-dot current" : "deck-dot"} aria-label={`Card ${n + 1}: ${s.nav}`} aria-current={n === i ? "true" : undefined} onClick={() => go(n)} />
+        ))}
       </div>
+
       <p className="deck-full">
         <button type="button" className="linklike" onClick={onFull}>
           Prefere ver tudo de uma vez? Abrir o relatório completo

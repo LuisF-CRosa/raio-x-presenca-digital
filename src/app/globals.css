@@ -1196,12 +1196,13 @@ a.chip:hover {
 /* Apresentação: um assunto por tela, para leitura tranquila */
 .deck {
   margin: 28px auto 64px;
-  max-width: 860px;
+  max-width: 1040px;
   font-size: 19px;
   line-height: 1.6;
 }
 .deck-nav {
-  margin-bottom: 16px;
+  max-width: 860px;
+  margin: 0 auto 16px;
   overflow-x: auto;
   scrollbar-width: thin;
 }
@@ -1260,18 +1261,127 @@ a.chip:hover {
   display: flex;
   flex-direction: column;
   gap: 22px;
-  animation: deck-in 0.32s var(--ease);
 }
-@keyframes deck-in {
+/* O card entra pelo lado para onde a pessoa navegou */
+.deck-from-next {
+  animation: deck-from-right 0.36s var(--ease);
+}
+.deck-from-prev {
+  animation: deck-from-left 0.36s var(--ease);
+}
+@keyframes deck-from-right {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateX(40px);
+  }
+}
+@keyframes deck-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .deck-body {
+  .deck-from-next,
+  .deck-from-prev {
     animation: none;
   }
+}
+
+/* Carrossel: card no meio, setas grandes dos lados */
+.deck-stage {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) 88px;
+  gap: 12px;
+  align-items: center;
+}
+.deck-card {
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.deck-arrow-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  align-self: center;
+}
+.deck-arrow {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--royal);
+  box-shadow: var(--shadow-md);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.15s var(--ease), color 0.15s var(--ease), transform 0.15s var(--ease);
+}
+.deck-arrow svg {
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.deck-arrow:hover:not(:disabled) {
+  background: var(--royal);
+  border-color: var(--royal);
+  color: #fff;
+}
+.deck-arrow:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.deck-arrow:disabled {
+  opacity: 0.3;
+  box-shadow: none;
+  cursor: default;
+}
+.deck-arrow-label {
+  min-height: 20px;
+  max-width: 88px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink-2);
+}
+.deck-dots {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 20px;
+}
+.deck-dot {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  position: relative;
+}
+.deck-dot::after {
+  content: "";
+  position: absolute;
+  inset: 11px;
+  border-radius: 999px;
+  background: var(--line-strong);
+  transition: background-color 0.2s var(--ease), inset 0.2s var(--ease);
+}
+.deck-dot:hover::after {
+  background: var(--ink-3);
+}
+.deck-dot.current::after {
+  inset: 11px 2px;
+  background: var(--royal);
+}
+.deck-end {
+  align-self: flex-start;
 }
 .deck-title {
   font-size: clamp(28px, 3.4vw, 38px);
@@ -1516,15 +1626,6 @@ a.chip:hover {
   opacity: 0.45;
   cursor: not-allowed;
 }
-.deck-controls {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 20px;
-}
-.deck-controls .btn-solid {
-  flex: 0 1 auto;
-}
 .deck-full {
   margin-top: 18px;
   text-align: center;
@@ -1587,11 +1688,59 @@ a.chip:hover {
   .bar-name {
     grid-column: 1 / -1;
   }
-  .deck-controls {
-    flex-direction: column-reverse;
+  /* No celular: card na largura toda, setas embaixo dele; também dá para deslizar com o dedo */
+  .deck-stage {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 16px;
   }
-  .deck-controls .btn-big {
-    width: 100%;
+  .deck-card {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  .deck-arrow-prev {
+    grid-row: 2;
+    grid-column: 1;
+    justify-self: start;
+  }
+  .deck-arrow-next {
+    grid-row: 2;
+    grid-column: 2;
+    justify-self: end;
+  }
+  .deck-arrow-wrap {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+  }
+  .deck-arrow-next {
+    flex-direction: row-reverse;
+  }
+  .deck-arrow {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+  }
+  .deck-arrow-label {
+    max-width: none;
+    text-align: left;
+  }
+  .deck-arrow-next .deck-arrow-label {
+    text-align: right;
+  }
+  .deck-dots {
+    margin-top: 8px;
+    gap: 0;
+    flex-wrap: nowrap;
+  }
+  .deck-dot {
+    width: 24px;
+    height: 32px;
+  }
+  .deck-dot::after {
+    inset: 12px 8px;
+  }
+  .deck-dot.current::after {
+    inset: 12px 1px;
   }
   .deck-changes li {
     grid-template-columns: 1fr auto;

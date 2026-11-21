@@ -94,7 +94,8 @@ A rota `/api/report` responde em NDJSON: uma linha por evento, enquanto as etapa
 Parte do público é mais velha e não quer um painel cheio de números. Por isso o relatório abre como uma apresentação:
 
 - **Uma tela por assunto**: nota, cada uma das 3 ações, o que os clientes falam, respostas às avaliações, respostas prontas, busca por IA, vizinhos, Instagram, bio e post, evolução. Telas sem dado não aparecem.
-- **Letra maior** (19 a 21 px no texto, números de até 120 px), **botões de 56 px** com o nome da próxima tela ("Próximo: Ação 2"), atalhos pelo teclado (setas) e lista de assuntos clicável no topo.
+- **Carrossel de cards**: setas grandes (64 px) dos lados do card, com o nome do card vizinho embaixo; o card desliza para o lado da navegação; pontos embaixo; no celular, as setas ficam abaixo do card e dá para deslizar com o dedo. Setas do teclado também funcionam, e a lista de assuntos no topo deixa pular direto para qualquer card.
+- **Letra maior** (19 a 21 px no texto, números de até 120 px) e botões de 56 px.
 - **Linguagem simples**: "Faz muita diferença" e "Rápido de fazer" no lugar de impacto e esforço; "Ponto mais forte" e "O que mais puxa a nota para baixo".
 - **Fonte em toda tela**: "De onde vem isso?" abre as evidências em palavras (dado, valor e origem), sem códigos.
 - O **relatório completo** continua a um clique, para quem quer ver tudo de uma vez.
