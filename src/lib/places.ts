@@ -111,7 +111,7 @@ export async function placeDetails(placeId: string, sessionToken?: string): Prom
     headers: { "X-Goog-Api-Key": key(), "X-Goog-FieldMask": FIELDS },
     cache: "no-store",
   });
-  if (res.status === 404) throw new Error("Restaurante não encontrado no Google");
+  if (res.status === 404) throw new Error("Lugar não encontrado no Google");
   if (!res.ok) throw new Error(`Place Details falhou: ${res.status}`);
   return (await res.json()) as PlaceDetails;
 }

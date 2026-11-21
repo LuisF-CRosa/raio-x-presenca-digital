@@ -58,7 +58,7 @@ export function computeScore(input: ScoreInput): ScoreResult {
       explanation:
         input.rating == null
           ? "Sem nota no Google, então a reputação fica em 0."
-          : "Nota média no Google convertida para 0 a 100: 3,0 estrelas ou menos vale 0, 5,0 vale 100.",
+          : "Nota média no Google convertida para 0 a 100: nota 3,0 ou menor dá 0, e nota 5,0 dá 100.",
       evidenceIds: ["E1"],
     },
     {
@@ -66,7 +66,7 @@ export function computeScore(input: ScoreInput): ScoreResult {
       label: "Volume de avaliações",
       score: volume(input.userRatingCount),
       weight: 0.25,
-      explanation: "Quantas pessoas já avaliaram, em escala logarítmica: 500 avaliações ou mais vale 100. Mais avaliações dão mais confiança a quem ainda não conhece o lugar.",
+      explanation: "Quantas pessoas já avaliaram, em escala logarítmica: com 500 avaliações ou mais, a nota é 100. Mais avaliações dão mais confiança a quem ainda não conhece o lugar.",
       evidenceIds: ["E2"],
     },
     {
@@ -87,7 +87,7 @@ export function computeScore(input: ScoreInput): ScoreResult {
       explanation:
         days == null
           ? "A API não devolveu avaliações com data, então a atividade fica em 0."
-          : "Idade da avaliação mais recente entre as que a API devolve: até 30 dias vale 100, até 90 vale 70, até 180 vale 40, mais que isso vale 10.",
+          : "Idade da avaliação mais recente entre as que a API devolve: até 30 dias dá 100, até 90 dias dá 70, até 180 dias dá 40 e mais do que isso dá 10.",
       evidenceIds: ["E8"],
     },
     {
@@ -98,7 +98,7 @@ export function computeScore(input: ScoreInput): ScoreResult {
       explanation:
         input.answeredPct == null
           ? "Não medido: as avaliações completas não foram lidas."
-          : "Porcentagem das avaliações lidas que têm resposta do dono. Responder mostra a quem chega que tem alguém cuidando.",
+          : "Porcentagem das avaliações lidas que têm resposta do dono. Responder mostra a quem chega que há alguém cuidando do lugar.",
       evidenceIds: ["T0"],
     },
     {
@@ -107,7 +107,7 @@ export function computeScore(input: ScoreInput): ScoreResult {
       score: igScore,
       weight: 0.1,
       explanation: ig
-        ? "Posts nos últimos 30 dias: 8 ou mais vale 70, 4 a 7 vale 50, 1 a 3 vale 25, nenhum vale 0. Link na bio soma 30."
+        ? "Posts nos últimos 30 dias: 8 ou mais dão 70, de 4 a 7 dão 50, de 1 a 3 dão 25 e nenhum dá 0. Ter link na bio soma 30."
         : "Não medido: perfil do Instagram não encontrado ou não lido.",
       evidenceIds: ["I2", "I4"],
     },
@@ -118,7 +118,7 @@ export function computeScore(input: ScoreInput): ScoreResult {
       weight: 0.15,
       explanation:
         input.ai && input.ai.total > 0
-          ? "Em quantas das perguntas feitas a uma IA sobre o bairro e o tipo de comida o restaurante apareceu."
+          ? "Em quantas das perguntas feitas a uma IA sobre o bairro e o tipo de comida o lugar apareceu."
           : "Não medido: a busca por IA não rodou.",
       evidenceIds: ["B1", "B2"],
     },

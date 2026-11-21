@@ -4,7 +4,7 @@ import { analyze } from "./analyze";
 import { history, historyEnabled, latestReport, saveReport, updateReport } from "./db";
 import { aiEvidence, fullReviewsEvidence, instagramEvidence, neighborsEvidence } from "./extra-evidence";
 import { buildKit } from "./kit";
-import { cleanHandle, pickWorst, summarize } from "./metrics";
+import { cleanHandle, ondeFica, pickWorst, plural, summarize } from "./metrics";
 import { nearby, neighborhood, placeDetails, toEvidence } from "./places";
 import { comparableScore, computeScore, scoreEvidence, type ScoreInput } from "./score";
 import { fetchFullReviews } from "./sources/reviews-full";
@@ -45,7 +45,7 @@ async function remember(placeId: string, report: Report, summary: Summary, emit:
     type: "step",
     step: "historico",
     status: historyEnabled ? "done" : "skipped",
-    detail: historyEnabled ? `${past.length} rodada(s) no histórico.` : "Histórico não configurado (Supabase).",
+    detail: historyEnabled ? `${plural(past.length, "rodada", "rodadas")} no histórico.` : "Histórico não configurado (Supabase).",
   });
   emit({ type: "done", report, history: past, historyEnabled, cached: false });
 }
@@ -83,7 +83,7 @@ export async function runReport(placeId: string, igInput: string | undefined, em
     (await latestReport(placeId, msSinceMidnight()).catch(() => null)) ??
     (((await dayCache?.get(dayKey(placeId)).catch(() => null)) ?? null) as Cached | null);
   if (cached && (!igAsked || cached.summary.instagramHandle === igAsked)) {
-    emit({ type: "step", step: "historico", status: "done", detail: "Este restaurante já tinha um raio-x de hoje. Mostrando o mesmo." });
+    emit({ type: "step", step: "historico", status: "done", detail: "Este lugar já tinha um raio-x de hoje. Mostrando o mesmo." });
     emit({ type: "done", report: cached.report, history: await history(placeId).catch(() => []), historyEnabled, cached: true });
     return;
   }
@@ -101,7 +101,7 @@ export async function runReport(placeId: string, igInput: string | undefined, em
     type: "step",
     step: "perfil",
     status: "done",
-    detail: `${name}: nota ${dec(p.rating)}, ${p.userRatingCount ?? 0} avaliações, ${(p.photos?.length ?? 0) >= 10 ? "10 ou mais" : (p.photos?.length ?? 0)} fotos.`,
+    detail: `${name}: nota ${dec(p.rating)}, ${plural(p.userRatingCount ?? 0, "avaliação", "avaliações")}, ${(p.photos?.length ?? 0) >= 10 ? "10 ou mais" : (p.photos?.length ?? 0)} fotos.`,
   });
 
   const { bairro, cidade } = neighborhood(p);
@@ -114,13 +114,13 @@ export async function runReport(placeId: string, igInput: string | undefined, em
       "avaliacoes",
       "Lendo as avaliações mais recentes no Google Maps e conferindo quais têm resposta do dono.",
       () => fetchFullReviews(placeId),
-      (r) => `${r.read} avaliações lidas, ${r.answered} com resposta do dono, ${r.negativeUnanswered} ruins sem resposta.`,
+      (r) => `${plural(r.read, "avaliação lida", "avaliações lidas")}, ${r.answered} com resposta do dono, ${r.negativeUnanswered} ${r.negativeUnanswered === 1 ? "ruim" : "ruins"} sem resposta.`,
       (message) => ({ status: "error", message, ...emptyReviews }),
     ),
     step<Instagram>(
       emit,
       "instagram",
-      igAsked ? `Abrindo o Instagram @${igAsked}.` : "Procurando o Instagram no cadastro do Google e no site do restaurante.",
+      igAsked ? `Abrindo o Instagram @${igAsked}.` : "Procurando o Instagram no cadastro do Google e no site do lugar.",
       async () => {
         const found = igAsked ? { handle: igAsked, foundIn: "informado" as const } : await findInstagram(p.websiteUri);
         return fetchInstagram(found?.handle ?? null, found?.foundIn);
@@ -162,9 +162,9 @@ export async function runReport(placeId: string, igInput: string | undefined, em
     step<AiSearch>(
       emit,
       "busca",
-      type && (bairro || cidade) ? `Perguntando a uma IA onde comer ${type.toLowerCase()} em ${bairro ?? cidade}.` : "Montando as perguntas para a IA.",
+      type && (bairro || cidade) ? `Perguntando a uma IA por ${type.toLowerCase()} ${ondeFica(bairro, cidade)}.` : "Montando as perguntas para a IA.",
       () => aiSearch(name, type, bairro, cidade),
-      (r) => `Apareceu em ${r.questions.filter((q) => q.appeared).length} de ${r.questions.length} perguntas.`,
+      (r) => `Apareceu em ${r.questions.filter((q) => q.appeared).length} de ${plural(r.questions.length, "pergunta", "perguntas")}.`,
       (message) => ({ status: "error", message, questions: [] }),
     ),
   ]);
@@ -197,10 +197,10 @@ export async function runReport(placeId: string, igInput: string | undefined, em
   const worst = pickWorst(ok(fullReviews) ? fullReviews.items : reviews);
 
   emit({ type: "step", step: "analise", status: "running", detail: "Lendo o que os clientes falam e escolhendo as 3 ações." });
-  emit({ type: "step", step: "kit", status: "running", detail: worst.length ? `Escrevendo respostas para ${worst.length} avaliações ruins, uma bio e um post.` : "Escrevendo uma bio e um post." });
+  emit({ type: "step", step: "kit", status: "running", detail: worst.length ? `Escrevendo ${worst.length === 1 ? "a resposta para 1 avaliação ruim" : `respostas para ${worst.length} avaliações ruins`}, uma bio e um post.` : "Escrevendo uma bio e um post." });
   const [analysis, kit] = await Promise.all([
     analyze(name, all).then((a) => {
-      emit({ type: "step", step: "analise", status: "done", detail: `${a.elogios.length} temas de elogio, ${a.reclamacoes.length} de reclamação, ${a.acoes.length} ações.` });
+      emit({ type: "step", step: "analise", status: "done", detail: `${plural(a.elogios.length, "tema de elogio", "temas de elogio")}, ${plural(a.reclamacoes.length, "de reclamação", "de reclamação")}, ${plural(a.acoes.length, "ação", "ações")}.` });
       return a;
     }),
     buildKit(name, all, worst)

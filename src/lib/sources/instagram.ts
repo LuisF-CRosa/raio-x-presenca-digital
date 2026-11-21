@@ -41,7 +41,7 @@ export async function findInstagram(website?: string): Promise<{ handle: string;
 
 export async function fetchInstagram(handle: string | null, foundIn?: Instagram["foundIn"]): Promise<Instagram> {
   const token = process.env.APIFY_TOKEN;
-  if (!handle) return { status: "empty", message: "Não encontramos o Instagram no Google nem no site do restaurante." };
+  if (!handle) return { status: "empty", message: "O raio-x não achou o Instagram no Google nem no site do lugar." };
   if (!token) return { status: "off", handle, foundIn, url: `https://www.instagram.com/${handle}/`, message: "Leitura do Instagram não configurada (APIFY_TOKEN)." };
 
   const res = await fetch("https://api.apify.com/v2/acts/apify~instagram-profile-scraper/run-sync-get-dataset-items?timeout=60&maxItems=1", {

@@ -69,7 +69,7 @@ export async function analyze(name: string, evidence: Evidence[]): Promise<Analy
     const raw = { ...res.parsed_output, avisos: [] };
     const { analysis, problems } = validateAnalysis(raw, evidence);
     if (problems.length === 0 || attempt === 1) {
-      if (problems.length) analysis.avisos.push(`${problems.length} item(ns) foram removidos por não ter fonte que comprove.`);
+      if (problems.length) analysis.avisos.push(`${problems.length === 1 ? "1 item foi removido por não ter" : `${problems.length} itens foram removidos por não terem`} fonte que comprove.`);
       return { ...analysis, acoes: analysis.acoes.slice(0, 3) }; // o esquema não fixa o tamanho da lista
     }
     messages.push(

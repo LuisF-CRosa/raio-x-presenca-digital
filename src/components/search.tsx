@@ -108,7 +108,7 @@ export function Search({ onPick, disabled, compact, initial }: Props) {
         />
         {loading && <span className="spinner spinner-input" aria-hidden="true" />}
         {showList && (
-          <ul id={listId} role="listbox" className="suggestions" aria-label="Restaurantes encontrados no Google">
+          <ul id={listId} role="listbox" className="suggestions" aria-label="Lugares encontrados no Google">
             {items.map((s, i) => (
               <li
                 key={s.placeId}

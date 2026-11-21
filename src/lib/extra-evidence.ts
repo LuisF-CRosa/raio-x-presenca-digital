@@ -21,7 +21,7 @@ export function fullReviewsEvidence(f: FullReviews): Evidence[] {
 
 export function instagramEvidence(ig: Instagram): Evidence[] {
   if (!ig.handle) return [];
-  const src = "Perfil público do Instagram, lido pelo Apify";
+  const src = "Perfil público do Instagram, lido pela Apify";
   const base: Evidence[] = [{ id: "I1", label: "Perfil do Instagram", value: `@${ig.handle}`, source: ig.status === "ok" ? src : "Site cadastrado no Google ou informado na busca", url: ig.url }];
   if (ig.status !== "ok") return base;
   return [
@@ -38,7 +38,7 @@ export function aiEvidence(a: AiSearch): Evidence[] {
   return a.questions.map((q) => ({
     id: q.id,
     label: `Pergunta a uma IA: "${q.question}"`,
-    value: `${q.appeared ? "O restaurante apareceu na resposta" : "O restaurante não apareceu na resposta"}. Lugares citados: ${q.places.join("; ") || "nenhum listado"}`,
+    value: `${q.appeared ? "O lugar apareceu na resposta" : "O lugar não apareceu na resposta"}. Lugares citados: ${q.places.join("; ") || "nenhum listado"}`,
     source: "Claude com pesquisa na web, perguntado pelo raio-x",
     url: q.sources[0],
   }));
@@ -47,7 +47,7 @@ export function aiEvidence(a: AiSearch): Evidence[] {
 export function neighborsEvidence(n: Neighbors): Evidence[] {
   if (n.status !== "ok") return [];
   return [
-    { id: "V0", label: "Nota comparável deste restaurante", value: `${n.self} de 100`, source: "Cálculo do raio-x só com reputação, volume e perfil completo" },
+    { id: "V0", label: "Nota comparável deste lugar", value: `${n.self} de 100`, source: "Cálculo do raio-x só com reputação, volume e perfil completo" },
     ...n.items.map((v) => ({
       id: v.id,
       label: `Vizinho parecido: ${v.name}`,

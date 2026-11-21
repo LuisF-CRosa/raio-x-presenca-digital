@@ -167,3 +167,18 @@ export function timeline(items: { date?: string; part?: boolean }[], truncated: 
   }
   return { unit, buckets };
 }
+
+/**
+ * Onde fica o lugar, pronto para entrar na frase: "no bairro Consolação, em São Paulo".
+ * Bairro às vezes pede artigo ("na Consolação", "no Itaim") e às vezes não ("em Pinheiros"), e não dá
+ * para saber pelo nome; "no bairro X" fica certo para qualquer um. Cidade quase sempre vai sem artigo.
+ */
+export function ondeFica(bairro?: string, cidade?: string): string {
+  const naCidade = cidade ? (/^rio de janeiro$/i.test(cidade.trim()) ? `no ${cidade}` : `em ${cidade}`) : "";
+  if (bairro && cidade && normalize(bairro) !== normalize(cidade)) return `no bairro ${bairro}, ${naCidade}`;
+  if (cidade) return naCidade;
+  return bairro ? `no bairro ${bairro}` : "";
+}
+
+/** "1 avaliação", "3 avaliações": concordância com o número. */
+export const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;

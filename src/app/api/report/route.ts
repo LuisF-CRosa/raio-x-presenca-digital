@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   const placeId = typeof body?.placeId === "string" ? body.placeId : "";
   const instagram = typeof body?.instagram === "string" ? body.instagram.slice(0, 100) : undefined;
   if (!/^[A-Za-z0-9_-]{10,300}$/.test(placeId)) {
-    return Response.json({ error: "Escolha um restaurante da lista." }, { status: 400 });
+    return Response.json({ error: "Escolha um lugar da lista." }, { status: 400 });
   }
   const ip = clientIp(req);
   // Limite por IP e teto diário: só contam quando o relatório precisa ser gerado (não vale para o cache de hoje).

@@ -1,5 +1,5 @@
 import "server-only";
-import { reviewStats } from "../metrics";
+import { plural, reviewStats } from "../metrics";
 import type { FullReviews, Review } from "../types";
 
 // Avaliações completas pela SerpApi (Google Maps Reviews), com a resposta do dono.
@@ -59,7 +59,7 @@ export async function fetchFullReviews(placeId: string): Promise<FullReviews> {
     return {
       id: `T${i + 1}`,
       label: `Avaliação de ${author}`,
-      value: `${rating} estrelas${reply ? ", com resposta do dono" : ", sem resposta do dono"}: ${text}`,
+      value: `${plural(rating, "estrela", "estrelas")}${reply ? ", com resposta do dono" : ", sem resposta do dono"}: ${text}`,
       source: "SerpApi (avaliações públicas do Google Maps)",
       url: r.link,
       author,

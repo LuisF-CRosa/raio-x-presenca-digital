@@ -61,7 +61,7 @@ A rota `/api/report` responde em NDJSON: uma linha por evento, enquanto as etapa
 
 ### Busca por IA: Claude com pesquisa na web
 
-- O raio-x faz 2 perguntas de cliente ("Me indica uma boa opção de padaria em Pinheiros, São Paulo?") a uma IA com pesquisa na web e o **código** confere se o nome aparece na resposta (`mentioned` em `src/lib/metrics.ts`, testado). A tela mostra quem a IA indicou e as fontes que ela consultou.
+- O raio-x faz 2 perguntas de cliente ("Pode me indicar uma boa opção de padaria no bairro Consolação, em São Paulo?") a uma IA com pesquisa na web e o **código** confere se o nome aparece na resposta (`mentioned` em `src/lib/metrics.ts`, testado). A tela mostra quem a IA indicou e as fontes que ela consultou. O lugar entra como "no bairro X, em Cidade" (`ondeFica`), porque bairro às vezes pede artigo ("na Consolação") e às vezes não ("em Pinheiros"), e "no bairro X" fica certo para todos.
 - É uma amostra, não "o ChatGPT": outras IAs podem responder diferente, e a tela diz isso.
 
 ### Vizinhos parecidos: Google Places Nearby Search

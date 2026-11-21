@@ -184,7 +184,7 @@ export function App() {
           <div className="card status status-error" role="alert">
             <div>
               <p className="status-title">{state.message}</p>
-              <p className="muted">Nenhum dado foi inventado para preencher o espaço. Escolha o restaurante de novo para tentar.</p>
+              <p className="muted">Nenhum dado foi inventado para preencher o espaço. Escolha o lugar na lista de novo para tentar outra vez.</p>
             </div>
           </div>
         )}
@@ -199,7 +199,7 @@ export function App() {
             <li className="card">
               <span className="num step-n">2</span>
               <h2>Veja a nota explicada</h2>
-              <p className="muted">Reputação, volume de avaliações, perfil completo e atividade, cada um com a fonte.</p>
+              <p className="muted">Reputação, volume de avaliações, perfil completo e atividade, cada parte com a sua fonte.</p>
             </li>
             <li className="card">
               <span className="num step-n">3</span>

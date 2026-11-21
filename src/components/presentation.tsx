@@ -15,8 +15,8 @@ const date = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "
 function verdict(n: number) {
   if (n >= 80) return "Presença forte. O trabalho agora é manter.";
   if (n >= 60) return "Boa base, mas alguns pontos estão custando clientes novos.";
-  if (n >= 40) return "Quem procura encontra pouco motivo para escolher o seu restaurante.";
-  return "A presença na internet está trabalhando contra o restaurante.";
+  if (n >= 40) return "Quem procura encontra poucos motivos para escolher o seu negócio.";
+  return "A presença na internet está trabalhando contra o seu negócio.";
 }
 
 /** "De onde vem isso?": a fonte de cada afirmação da tela, em palavras. */
@@ -119,10 +119,10 @@ export function InstagramAsk({ name, onSubmit, note }: { name: string; onSubmit:
       }}
     >
       <p className="deck-lead">
-        {note ?? `Não encontramos o Instagram de ${name} no Google nem no site.`} Informe o @ para ver uma análise mais completa: frequência de posts e link na bio.
+        {note ?? `O raio-x não achou o Instagram de ${name} no Google nem no site.`} Informe o @ para ver uma análise mais completa: frequência de posts e link na bio.
       </p>
       <label htmlFor="ig-ask" className="deck-label">
-        Instagram do restaurante
+        Instagram do lugar
       </label>
       <div className="deck-row">
         <input id="ig-ask" className="deck-input" placeholder="@seurestaurante" autoComplete="off" spellCheck={false} value={value} onChange={(e) => setValue(e.target.value)} />
@@ -287,7 +287,7 @@ export function Presentation({ report, history, historyEnabled, onInstagram }: P
             <>
               <div className="deck-trio">
                 <div className="deck-box">
-                  <p className="deck-label">Têm resposta sua</p>
+                  <p className="deck-label">Com resposta sua</p>
                   <p className="deck-big num">{pct}%</p>
                   <p className="muted">das {fullReviews.read} mais recentes</p>
                 </div>
@@ -336,7 +336,7 @@ export function Presentation({ report, history, historyEnabled, onInstagram }: P
       nav: "Busca por IA",
       body: (
         <>
-          <h2 className="deck-title">Quando perguntam a uma IA, o seu restaurante aparece?</h2>
+          <h2 className="deck-title">Quando perguntam a uma IA, {place.name} aparece?</h2>
           <p className={hits ? "deck-answer deck-answer-ok" : "deck-answer deck-answer-bad"}>
             {hits === aiSearch.questions.length ? "Sim, em todas as perguntas." : hits ? `Em ${hits} de ${aiSearch.questions.length} perguntas.` : "Não apareceu."}
           </p>
@@ -389,7 +389,7 @@ export function Presentation({ report, history, historyEnabled, onInstagram }: P
               </li>
             ))}
           </ol>
-          <p className="muted">Nota de 0 a 100 com nota no Google, número de avaliações e perfil completo, medidos igual para todos.</p>
+          <p className="muted">Nota de 0 a 100 calculada com a nota no Google, o número de avaliações e o perfil completo, medidos do mesmo jeito para todos.</p>
           <Origin ids={["V0", ...neighbors.items.map((v) => v.id)]} byId={byId} />
         </>
       ),
@@ -410,7 +410,7 @@ export function Presentation({ report, history, historyEnabled, onInstagram }: P
               <a href={instagram.url} target="_blank" rel="noopener noreferrer" className="link">
                 @{instagram.handle}
               </a>
-              {instagram.foundIn === "site" && " (encontrado no site do restaurante)"}
+              {instagram.foundIn === "site" && " (encontrado no site do lugar)"}
             </p>
             <div className="deck-trio">
               <div className="deck-box">
@@ -488,7 +488,7 @@ export function Presentation({ report, history, historyEnabled, onInstagram }: P
         {!historyEnabled ? (
           <p className="deck-lead">O histórico ainda não está ligado neste site. Quando estiver, dá para rodar de novo no mês que vem e ver o que melhorou.</p>
         ) : !prev ? (
-          <p className="deck-lead">Este é o primeiro raio-x do restaurante. Volte no mês que vem e rode de novo para ver o que melhorou.</p>
+          <p className="deck-lead">Este é o primeiro raio-x deste lugar. Volte no mês que vem e rode de novo para ver o que melhorou.</p>
         ) : changes.length === 0 ? (
           <p className="deck-lead">Nada mudou desde {date(prev.createdAt)}.</p>
         ) : (

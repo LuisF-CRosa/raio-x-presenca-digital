@@ -1,4 +1,5 @@
 import "server-only";
+import { ondeFica } from "../metrics";
 import Anthropic from "@anthropic-ai/sdk";
 import { mentioned } from "../metrics";
 import type { AiQuestion, AiSearch } from "../types";
@@ -37,10 +38,11 @@ async function ask(client: Anthropic, question: string): Promise<{ text: string;
 }
 
 export async function aiSearch(name: string, type: string | undefined, bairro: string | undefined, cidade: string | undefined): Promise<AiSearch> {
-  if (!type || !(bairro || cidade)) return { status: "empty", message: "Sem tipo de comida ou bairro no Google para montar as perguntas.", questions: [] };
-  const where = [bairro, cidade].filter(Boolean).join(", ");
+  if (!type || !(bairro || cidade)) return { status: "empty", message: "O Google não informa o tipo do lugar ou o bairro, então não deu para montar as perguntas.", questions: [] };
+  const onde = ondeFica(bairro, cidade);
   const kind = type.toLowerCase();
-  const questions = [`Me indica uma boa opção de ${kind} em ${where}?`, `Quais são os melhores lugares de ${kind} em ${where}? Quero conhecer um lugar novo.`];
+  // Perguntas como um cliente faria, em português correto ("no bairro Consolação", não "em Consolação").
+  const questions = [`Pode me indicar uma boa opção de ${kind} ${onde}?`, `Quais são as melhores opções de ${kind} ${onde}? Quero conhecer um lugar novo.`];
 
   const client = new Anthropic();
   const results = await Promise.all(questions.map((q) => ask(client, q)));

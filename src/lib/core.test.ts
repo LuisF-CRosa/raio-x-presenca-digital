@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanHandle, compareSummaries, handleFromHtml, handleFromUrl, instagramStats, mentioned, pickWorst, reviewStats, timeline } from "./metrics.ts";
+import { cleanHandle, compareSummaries, handleFromHtml, handleFromUrl, instagramStats, mentioned, ondeFica, pickWorst, plural, reviewStats, timeline } from "./metrics.ts";
 import { comparableScore, computeScore, effectiveWeight } from "./score.ts";
 import type { Analysis, Evidence } from "./types.ts";
 import { validateAnalysis } from "./validate.ts";
@@ -143,4 +143,13 @@ test("linha do tempo: conta por mês, separa respondidas e tira o mês mais anti
   assert.equal(weeks.unit, "semana");
   assert.equal(weeks.buckets.reduce((s, b) => s + b.total, 0), 2);
   assert.equal(timeline([{ date: "2026-11-19T00:00:00Z" }], false, now), null);
+});
+
+test("texto: onde fica serve para qualquer bairro e concorda com o número", () => {
+  assert.equal(ondeFica("Consolação", "São Paulo"), "no bairro Consolação, em São Paulo");
+  assert.equal(ondeFica("Copacabana", "Rio de Janeiro"), "no bairro Copacabana, no Rio de Janeiro");
+  assert.equal(ondeFica(undefined, "Campinas"), "em Campinas");
+  assert.equal(ondeFica("Centro", undefined), "no bairro Centro");
+  assert.equal(plural(1, "estrela", "estrelas"), "1 estrela");
+  assert.equal(plural(4, "estrela", "estrelas"), "4 estrelas");
 });
