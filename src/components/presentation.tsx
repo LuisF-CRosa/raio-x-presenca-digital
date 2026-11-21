@@ -470,28 +470,25 @@ export function Presentation({ report, history, historyEnabled, onInstagram, onF
   });
 
   const [index, setIndex] = useState(0);
-  const [dir, setDir] = useState<"next" | "prev">("next");
-  const i = Math.min(index, slides.length - 1);
-  const cardRef = useRef<HTMLDivElement>(null);
+  const N = slides.length;
+  const i = Math.min(index, N - 1);
+  const deckRef = useRef<HTMLElement>(null);
   const first = useRef(true);
   const touch = useRef<{ x: number; y: number } | null>(null);
 
-  const go = (n: number) => {
-    if (n < 0 || n >= slides.length || n === i) return;
-    setDir(n > i ? "next" : "prev");
-    setIndex(n);
-  };
+  // Do último card, avançar volta ao primeiro (e do primeiro, voltar vai ao último).
+  const go = (n: number) => setIndex(((n % N) + N) % N);
 
-  // Ao trocar de card: leva o foco para o card novo (leitor de tela anuncia) e só rola se o topo sumiu da tela.
+  // Enquadra o carrossel inteiro na tela ao abrir e sempre que ele sair do enquadramento.
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    const el = cardRef.current;
+    const el = deckRef.current;
     if (!el) return;
-    if (el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    el.focus({ preventScroll: true });
+    const r = el.getBoundingClientRect();
+    if (first.current || r.top < 0 || r.bottom > window.innerHeight + 1) {
+      el.scrollIntoView({ behavior: first.current ? "auto" : "smooth", block: "start" });
+    }
+    if (!first.current) el.querySelector<HTMLElement>(".deck-card.is-current")?.focus({ preventScroll: true });
+    first.current = false;
   }, [i]);
 
   useEffect(() => {
@@ -504,9 +501,14 @@ export function Presentation({ report, history, historyEnabled, onInstagram, onF
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const slide = slides[i];
-  const next = slides[i + 1];
-  const prevSlide = slides[i - 1];
+  const next = slides[(i + 1) % N];
+  const prevSlide = slides[(i - 1 + N) % N];
+
+  /** Posição de cada card no baralho: 0 = na frente, 1 e 2 = atrás, -1 = acabou de sair pela esquerda. */
+  const position = (n: number) => {
+    const off = (n - i + N) % N;
+    return off === N - 1 && N > 3 ? -1 : off;
+  };
 
   const arrow = (side: "prev" | "next") => {
     const target = side === "next" ? next : prevSlide;
@@ -516,22 +518,21 @@ export function Presentation({ report, history, historyEnabled, onInstagram, onF
           type="button"
           className="deck-arrow"
           onClick={() => go(side === "next" ? i + 1 : i - 1)}
-          disabled={!target}
-          aria-label={target ? `${side === "next" ? "Próximo" : "Anterior"}: ${target.nav}` : side === "next" ? "Último card" : "Primeiro card"}
+          aria-label={`${side === "next" ? "Próximo" : "Anterior"}: ${target.nav}`}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d={side === "next" ? "M9 5l7 7-7 7" : "M15 5l-7 7 7 7"} />
           </svg>
         </button>
         <span className="deck-arrow-label" aria-hidden="true">
-          {target?.nav ?? ""}
+          {side === "next" && i === N - 1 ? "Voltar ao início" : target.nav}
         </span>
       </div>
     );
   };
 
   return (
-    <section className="deck" aria-roledescription="carrossel" aria-label={`Raio-x de ${place.name}`}>
+    <section className="deck" ref={deckRef} aria-roledescription="carrossel" aria-label={`Raio-x de ${place.name}`}>
       <nav className="deck-nav" aria-label="Assuntos do raio-x">
         <ol>
           {slides.map((s, n) => (
@@ -547,12 +548,7 @@ export function Presentation({ report, history, historyEnabled, onInstagram, onF
       <div className="deck-stage">
         {arrow("prev")}
         <div
-          className="card deck-card"
-          ref={cardRef}
-          tabIndex={-1}
-          aria-live="polite"
-          aria-roledescription="card"
-          aria-label={`${i + 1} de ${slides.length}: ${slide.nav}`}
+          className="deck-pile"
           onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
           onTouchEnd={(e) => {
             const t = touch.current;
@@ -564,17 +560,35 @@ export function Presentation({ report, history, historyEnabled, onInstagram, onF
             if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? i + 1 : i - 1);
           }}
         >
-          <p className="deck-step num">
-            {i + 1} de {slides.length}
-          </p>
-          <div key={slide.id} className={`deck-body deck-from-${dir}`}>
-            {slide.body}
-            {!next && (
-              <button type="button" className="btn-big btn-solid deck-end" onClick={onFull}>
-                Ver relatório completo
-              </button>
-            )}
-          </div>
+          {slides.map((s, n) => {
+            const pos = position(n);
+            const current = pos === 0;
+            return (
+              <div
+                key={s.id}
+                className={`card deck-card pos-${pos > 3 ? "far" : pos === -1 ? "out" : pos}${current ? " is-current" : ""}`}
+                tabIndex={current ? -1 : undefined}
+                inert={!current}
+                aria-hidden={!current}
+                aria-roledescription="card"
+                aria-label={`${n + 1} de ${N}: ${s.nav}`}
+              >
+                <div className="deck-card-inner">
+                  <p className="deck-step num">
+                    {n + 1} de {N}
+                  </p>
+                  <div className="deck-body">
+                    {s.body}
+                    {n === N - 1 && (
+                      <button type="button" className="btn-big btn-solid deck-end" onClick={onFull}>
+                        Ver relatório completo
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
         {arrow("next")}
       </div>
