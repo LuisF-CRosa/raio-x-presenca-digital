@@ -512,7 +512,14 @@ export function Presentation({ report, history, historyEnabled, onInstagram }: P
   });
 
   // from = card que estava na frente; dir = para que lado a pessoa foi (define a animação)
-  const [nav, setNav] = useState<{ index: number; from: number | null; dir: "next" | "prev" }>({ index: 0, from: null, dir: "next" });
+  const cardKey = `raiox:card:${place.id}`;
+  const [nav, setNav] = useState<{ index: number; from: number | null; dir: "next" | "prev" }>(() => {
+    let index = 0;
+    try {
+      index = Number(sessionStorage.getItem(cardKey)) || 0; // volta ao card em que a pessoa estava ao recarregar
+    } catch {}
+    return { index, from: null, dir: "next" };
+  });
   const N = slides.length;
   const i = Math.min(nav.index, N - 1);
   const deckRef = useRef<HTMLElement>(null);
@@ -527,6 +534,9 @@ export function Presentation({ report, history, historyEnabled, onInstagram }: P
 
   // Ao trocar de card: se a pessoa tinha rolado para baixo num card comprido, volta ao topo do carrossel.
   useEffect(() => {
+    try {
+      sessionStorage.setItem(cardKey, String(i));
+    } catch {}
     if (first.current) {
       first.current = false;
       return;
@@ -535,7 +545,7 @@ export function Presentation({ report, history, historyEnabled, onInstagram }: P
     if (!el) return;
     if (el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: "smooth", block: "start" });
     el.querySelector<HTMLElement>(".deck-card.is-current")?.focus({ preventScroll: true });
-  }, [i]);
+  }, [i, cardKey]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

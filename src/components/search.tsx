@@ -4,10 +4,10 @@ import { useEffect, useId, useRef, useState } from "react";
 
 export type Suggestion = { placeId: string; main: string; secondary: string };
 
-type Props = { onPick: (s: Suggestion) => void; disabled?: boolean; compact?: boolean };
+type Props = { onPick: (s: Suggestion) => void; disabled?: boolean; compact?: boolean; initial?: string };
 
-export function Search({ onPick, disabled, compact }: Props) {
-  const [query, setQuery] = useState("");
+export function Search({ onPick, disabled, compact, initial }: Props) {
+  const [query, setQuery] = useState(initial ?? "");
   const [items, setItems] = useState<Suggestion[]>([]);
   const [active, setActive] = useState(-1);
   const [open, setOpen] = useState(false);

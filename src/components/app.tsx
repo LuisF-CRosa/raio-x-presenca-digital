@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { HistoryEntry, ProgressEvent, Report, StepId } from "@/lib/types";
 import { Presentation } from "./presentation";
 import { Progress, type StepState } from "./progress";
@@ -12,6 +12,43 @@ type State =
   | { kind: "loading"; name: string; steps: Partial<Record<StepId, StepState>> }
   | { kind: "error"; message: string }
   | { kind: "done"; report: Report; history: HistoryEntry[]; historyEnabled: boolean; cached: boolean };
+
+type Done = Extract<State, { kind: "done" }>;
+
+// Recarregar a página não perde o raio-x: o endereço guarda o lugar (?lugar=) e a aba guarda o resultado
+// de hoje (sessionStorage). Sem o resultado na aba, o servidor devolve o do cache do dia, sem gastar API.
+const SAVED = "raiox:ultimo";
+const today = () => new Date().toLocaleDateString("pt-BR");
+type Saved = { day: string; place: Suggestion; done: Omit<Done, "kind"> };
+
+function save(place: Suggestion, done: Done) {
+  try {
+    const { report, history, historyEnabled, cached } = done;
+    sessionStorage.setItem(SAVED, JSON.stringify({ day: today(), place, done: { report, history, historyEnabled, cached } } satisfies Saved));
+  } catch {
+    // aba sem armazenamento (modo privado etc.): recarregar pede de novo ao servidor
+  }
+  const url = new URL(window.location.href);
+  url.searchParams.set("lugar", place.placeId);
+  url.searchParams.set("nome", place.main);
+  window.history.replaceState(null, "", url);
+}
+
+function forget() {
+  try {
+    sessionStorage.removeItem(SAVED);
+  } catch {}
+  window.history.replaceState(null, "", window.location.pathname);
+}
+
+function restore(placeId: string): Saved | null {
+  try {
+    const s = JSON.parse(sessionStorage.getItem(SAVED) ?? "null") as Saved | null;
+    return s && s.place.placeId === placeId && s.day === today() ? s : null;
+  } catch {
+    return null;
+  }
+}
 
 // Sublinhado à mão, o mesmo traço do site do Remy.
 function Underline() {
@@ -32,6 +69,7 @@ export function App() {
   // o servidor termina e guarda no cache do dia, então reabrir o mesmo restaurante sai de graça.
   function goHome() {
     request.current?.abort();
+    forget();
     setState({ kind: "idle" });
     setCurrent(null);
     setSearchKey((k) => k + 1);
@@ -71,7 +109,9 @@ export function App() {
           if (e.type === "step") {
             setState((st) => (st.kind === "loading" ? { ...st, steps: { ...st.steps, [e.step]: { status: e.status, detail: e.detail } } } : st));
           } else if (e.type === "done") {
-            setState({ kind: "done", report: e.report, history: e.history, historyEnabled: e.historyEnabled, cached: e.cached });
+            const done: Done = { kind: "done", report: e.report, history: e.history, historyEnabled: e.historyEnabled, cached: e.cached };
+            setState(done);
+            save(s, done);
             return;
           } else {
             throw new Error(e.message);
@@ -84,6 +124,19 @@ export function App() {
       setState({ kind: "error", message: e instanceof Error ? e.message : "Não foi possível montar o relatório." });
     }
   }
+
+  // Ao abrir com ?lugar= no endereço (recarregou ou abriu um link): volta o raio-x da aba ou pede ao servidor.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const placeId = params.get("lugar");
+    if (!placeId || !/^[A-Za-z0-9_-]{10,300}$/.test(placeId)) return;
+    const saved = restore(placeId);
+    const place = saved?.place ?? { placeId, main: params.get("nome") ?? "", secondary: "" };
+    setCurrent(place); // eslint-disable-line react-hooks/set-state-in-effect -- restaura o que o navegador guardou, só existe depois de montar
+    setSearchKey((k) => k + 1);
+    if (saved) setState({ kind: "done", ...saved.done });
+    else void pick(place);
+  }, []); // só ao abrir a página
 
   const idle = state.kind === "idle";
 
@@ -118,7 +171,7 @@ export function App() {
               </p>
             </>
           )}
-          <Search key={searchKey} onPick={(s) => pick(s)} disabled={state.kind === "loading"} compact={!idle} />
+          <Search key={searchKey} initial={current?.main} onPick={(s) => pick(s)} disabled={state.kind === "loading"} compact={!idle} />
         </div>
       </section>
 
