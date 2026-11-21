@@ -1297,9 +1297,26 @@ main {
   gap: 8px;
   padding-bottom: 6px;
 }
+/* No celular também: todos os assuntos à vista, quebrando em linhas (sem rolar para o lado) */
 @media (max-width: 720px) {
+  .deck-nav {
+    overflow: visible;
+    margin-bottom: 12px;
+  }
+  /* duas colunas iguais: os assuntos ficam alinhados em linhas, sem largura torta */
   .deck-nav ol {
-    flex-wrap: nowrap; /* no celular, rola para o lado */
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding-bottom: 0;
+  }
+  .deck-chip {
+    width: 100%;
+    text-align: left;
+    font-size: 14px;
+    padding: 6px 12px;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 .deck-chip {
