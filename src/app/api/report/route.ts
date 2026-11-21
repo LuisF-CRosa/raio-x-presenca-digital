@@ -21,14 +21,25 @@ export async function POST(req: Request) {
   const enc = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
-      const emit = (e: ProgressEvent) => controller.enqueue(enc.encode(JSON.stringify(e) + "\n"));
+      // Se a pessoa sair da tela no meio, o relatório termina mesmo assim e fica no cache do dia.
+      const emit = (e: ProgressEvent) => {
+        try {
+          controller.enqueue(enc.encode(JSON.stringify(e) + "\n"));
+        } catch {
+          // conexão fechada pelo navegador
+        }
+      };
       try {
         await runReport(placeId, instagram, emit, allowed);
       } catch (e) {
         console.error("report", e);
         emit({ type: "error", message: "Não foi possível montar o relatório agora. Tente de novo em alguns minutos." });
       }
-      controller.close();
+      try {
+        controller.close();
+      } catch {
+        // já fechada
+      }
     },
   });
   return new Response(stream, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" } });

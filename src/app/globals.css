@@ -169,6 +169,16 @@ main {
   align-items: center;
   gap: 14px;
   min-width: 0;
+  /* é um botão (volta para o início), mas com cara de logo */
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.nav-brand:hover .nav-label {
+  color: var(--royal);
 }
 .nav-brand img {
   flex-shrink: 0;

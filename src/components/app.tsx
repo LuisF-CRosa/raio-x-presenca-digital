@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { HistoryEntry, ProgressEvent, Report, StepId } from "@/lib/types";
 import { Presentation } from "./presentation";
 import { Progress, type StepState } from "./progress";
@@ -26,13 +26,29 @@ function Underline() {
 export function App() {
   const [state, setState] = useState<State>({ kind: "idle" });
   const [current, setCurrent] = useState<Suggestion | null>(null);
+  const [searchKey, setSearchKey] = useState(0); // trocar a chave limpa o campo de busca
+  const request = useRef<AbortController | null>(null);
+
+  // Clicar no logo volta para a tela inicial. Se um raio-x estiver carregando, para de ler o resultado:
+  // o servidor termina e guarda no cache do dia, então reabrir o mesmo restaurante sai de graça.
+  function goHome() {
+    request.current?.abort();
+    setState({ kind: "idle" });
+    setCurrent(null);
+    setSearchKey((k) => k + 1);
+    window.scrollTo({ top: 0 });
+  }
 
   // O Instagram é procurado sozinho; o dono só informa o @ quando o raio-x não acha.
   async function pick(s: Suggestion, instagram?: string) {
     setCurrent(s);
     setState({ kind: "loading", name: s.main, steps: {} });
+    request.current?.abort();
+    const ctrl = new AbortController();
+    request.current = ctrl;
     try {
       const res = await fetch("/api/report", {
+        signal: ctrl.signal,
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ placeId: s.placeId, instagram }),
@@ -65,6 +81,7 @@ export function App() {
       }
       throw new Error("A conexão caiu antes do fim. Tente de novo.");
     } catch (e) {
+      if (ctrl.signal.aborted) return; // a pessoa saiu (voltou para a tela inicial ou escolheu outro)
       setState({ kind: "error", message: e instanceof Error ? e.message : "Não foi possível montar o relatório." });
     }
   }
@@ -75,10 +92,10 @@ export function App() {
     <>
       <section className={idle ? "hero" : "hero hero-compact"}>
         <header className="nav">
-          <div className="nav-brand">
-            <Image src="/brand/logo-wordmark-blue.png" alt="Remy" width={79} height={26} priority />
+          <button type="button" className="nav-brand" onClick={goHome} aria-label="Voltar para o início do raio-x de presença digital do Remy">
+            <Image src="/brand/logo-wordmark-blue.png" alt="" width={79} height={26} priority />
             <span className="nav-label">Raio-x de presença digital</span>
-          </div>
+          </button>
           <a className="btn btn-primary" href="https://www.remy.app.br" target="_blank" rel="noopener noreferrer">
             Conhecer o Remy
           </a>
@@ -102,7 +119,7 @@ export function App() {
               </p>
             </>
           )}
-          <Search onPick={(s) => pick(s)} disabled={state.kind === "loading"} compact={!idle} />
+          <Search key={searchKey} onPick={(s) => pick(s)} disabled={state.kind === "loading"} compact={!idle} />
         </div>
       </section>
 
