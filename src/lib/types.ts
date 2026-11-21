@@ -76,6 +76,7 @@ export type Instagram = ModuleStatus & {
   posts30d?: number;
   lastPostDays?: number | null;
   sampled?: number; // quantos posts recentes a fonte devolveu
+  postDates?: string[]; // data de cada post lido, para o gráfico de frequência
   /** De onde veio o @: cadastro no Google, site do restaurante ou digitado pelo dono. */
   foundIn?: "google" | "site" | "informado";
 };

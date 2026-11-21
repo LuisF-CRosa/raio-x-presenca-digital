@@ -65,6 +65,7 @@ export async function fetchInstagram(handle: string | null, foundIn?: Instagram[
     externalUrl: p.externalUrl ?? p.externalUrls?.[0]?.url,
     followers: p.followersCount,
     sampled: timestamps.length,
+    postDates: timestamps,
     ...instagramStats(timestamps),
   };
 }

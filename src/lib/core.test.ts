@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanHandle, compareSummaries, handleFromHtml, handleFromUrl, instagramStats, mentioned, pickWorst, reviewStats } from "./metrics.ts";
+import { cleanHandle, compareSummaries, handleFromHtml, handleFromUrl, instagramStats, mentioned, pickWorst, reviewStats, timeline } from "./metrics.ts";
 import { comparableScore, computeScore, effectiveWeight } from "./score.ts";
 import type { Analysis, Evidence } from "./types.ts";
 import { validateAnalysis } from "./validate.ts";
@@ -123,4 +123,24 @@ test("métricas: acha o @ do Instagram no HTML do site ou do Linktree", () => {
   assert.equal(handleFromHtml('<a href="https://www.instagram.com/p/xyz">post</a><a href="https://instagram.com/nemapadaria">IG</a>'), "nemapadaria");
   assert.equal(handleFromHtml('<a href="https://www.instagram.com/explore/">x</a>'), null);
   assert.equal(handleFromHtml("<p>sem redes</p>"), null);
+});
+
+test("linha do tempo: conta por mês, separa respondidas e tira o mês mais antigo se a amostra foi cortada", () => {
+  const now = Date.parse("2026-11-20T12:00:00Z");
+  const items = [
+    { date: "2026-11-10T00:00:00Z", part: true },
+    { date: "2026-10-05T00:00:00Z", part: false },
+    { date: "2026-10-20T00:00:00Z", part: true },
+    { date: "2026-07-01T00:00:00Z", part: false },
+  ];
+  const full = timeline(items, false, now)!;
+  assert.equal(full.unit, "mês");
+  assert.deepEqual(full.buckets.map((b) => [b.label, b.total, b.part]), [["jul", 1, 0], ["ago", 0, 0], ["set", 0, 0], ["out", 2, 1], ["nov", 1, 1]]);
+  const cut = timeline(items, true, now)!;
+  assert.equal(cut.buckets[0].label, "ago"); // julho estava incompleto
+  // amostra curta vira semanas
+  const weeks = timeline([{ date: "2026-11-19T00:00:00Z" }, { date: "2026-11-01T00:00:00Z" }], false, now)!;
+  assert.equal(weeks.unit, "semana");
+  assert.equal(weeks.buckets.reduce((s, b) => s + b.total, 0), 2);
+  assert.equal(timeline([{ date: "2026-11-19T00:00:00Z" }], false, now), null);
 });

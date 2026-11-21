@@ -119,3 +119,51 @@ export function compareSummaries(prev: Summary, cur: Summary): Change[] {
   add("Perguntas à IA em que apareceu", prev.aiHits, cur.aiHits);
   return out;
 }
+
+export type Bucket = { label: string; title: string; total: number; part: number };
+export type Timeline = { unit: "semana" | "mês"; buckets: Bucket[] };
+
+const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const ddmm = (t: number) => new Date(t).toISOString().slice(5, 10).split("-").reverse().join("/");
+
+/**
+ * Conta datas por semana (amostra de até 90 dias) ou por mês (até 12 meses), do mais antigo ao atual,
+ * para o dono ver o ritmo do passado. `part` conta os itens marcados (ex.: avaliações respondidas).
+ * Se a amostra foi cortada (`truncated`: a fonte tem mais itens do que os lidos), o período mais antigo
+ * sai do gráfico, porque nele só uma parte dos itens foi lida e a barra mentiria para baixo.
+ */
+export function timeline(items: { date?: string; part?: boolean }[], truncated: boolean, now = Date.now()): Timeline | null {
+  const pts = items.flatMap((i) => {
+    const t = i.date ? Date.parse(i.date) : NaN;
+    return Number.isNaN(t) || t > now ? [] : [{ t, part: Boolean(i.part) }];
+  });
+  if (pts.length < 2) return null;
+  const oldest = Math.min(...pts.map((p) => p.t));
+  const unit = now - oldest <= 90 * DAY ? "semana" : "mês";
+  const n = new Date(now);
+  const ago = (t: number) => {
+    if (unit === "semana") return Math.floor((now - t) / (7 * DAY));
+    const d = new Date(t);
+    return n.getUTCFullYear() * 12 + n.getUTCMonth() - (d.getUTCFullYear() * 12 + d.getUTCMonth());
+  };
+  let last = Math.min(ago(oldest), 11);
+  if (truncated) last -= 1;
+  if (last < 1) return null; // menos de 2 períodos completos: não dá gráfico honesto
+  const buckets: Bucket[] = [];
+  for (let k = last; k >= 0; k--) {
+    const inside = pts.filter((p) => ago(p.t) === k);
+    let label: string;
+    let title: string;
+    if (unit === "semana") {
+      const start = now - (k + 1) * 7 * DAY + DAY;
+      label = ddmm(start);
+      title = `Semana de ${ddmm(start)} a ${ddmm(now - k * 7 * DAY)}`;
+    } else {
+      const d = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth() - k, 1));
+      label = MONTHS[d.getUTCMonth()];
+      title = `${label}/${d.getUTCFullYear()}`;
+    }
+    buckets.push({ label, title, total: inside.length, part: inside.filter((p) => p.part).length });
+  }
+  return { unit, buckets };
+}

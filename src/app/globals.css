@@ -1540,6 +1540,198 @@ a.chip:hover {
   font-weight: 800;
   line-height: 1.2;
 }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Um card com várias partes: cada parte com título e uma linha separando */
+.deck-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+/* .card h3 (relatório completo) não pode encolher os títulos dentro do card da apresentação */
+.deck-card .deck-subtitle {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+/* Plano de ação: as 3 ações numeradas, uma embaixo da outra */
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.action {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 18px;
+  background: var(--paper);
+  border-radius: var(--radius);
+  padding: 22px 24px;
+}
+.action:first-child {
+  background: var(--royal-tint);
+}
+.action-n {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--royal);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 600;
+}
+.action-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.deck-card .action-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.action-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tag-soft {
+  font-size: 16px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.tag-k {
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.action-why {
+  font-size: 17px;
+  color: var(--ink-2);
+}
+.action .origin {
+  border-top: 0;
+  padding-top: 0;
+}
+/* Gráfico de barras (avaliações e posts por período) */
+.chart {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chart-key {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+.chart-key-part,
+.chart-seg-part {
+  background: #3359cc;
+}
+.chart-key-rest,
+.chart-seg-rest {
+  background: #c9a63a;
+}
+.chart-plot {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  height: 220px;
+  padding-top: 8px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.chart-col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+  padding-bottom: 30px; /* espaço do rótulo embaixo do eixo */
+}
+/* a trilha guarda espaço em cima para o número, e a barra cresce dentro dela */
+.chart-track {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding-top: 26px;
+}
+.chart-bar {
+  position: relative;
+}
+.chart-bar .chart-value {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.chart-col:hover .chart-bar {
+  filter: brightness(1.08);
+}
+.chart-value {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.chart-bar {
+  width: 100%;
+  max-width: 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px; /* separação entre as partes da barra */
+  min-height: 0;
+}
+.chart-seg {
+  flex-basis: 0;
+  min-height: 3px;
+}
+.chart-seg:first-child {
+  border-radius: 4px 4px 0 0;
+}
+.chart-x {
+  position: absolute;
+  bottom: 4px;
+  font-size: 14px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.chart-caption {
+  font-size: 15px;
+  color: var(--ink-2);
+}
 .deck-why {
   font-size: 19px;
   padding-top: 18px;
@@ -1867,6 +2059,40 @@ a.chip:hover {
   }
   .deck-changes li {
     grid-template-columns: 1fr auto;
+  }
+  /* caixa dentro de caixa: menos recuo para o texto não ficar espremido */
+  .deck-section .deck-box {
+    padding: 16px;
+  }
+  .deck-section .ready-text {
+    padding: 14px 16px;
+    font-size: 18px;
+  }
+  .deck-card .deck-subtitle {
+    font-size: 21px;
+  }
+  .deck-card .action-title {
+    font-size: 21px;
+  }
+  .action {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 18px;
+  }
+  .action-n {
+    width: 40px;
+    height: 40px;
+    font-size: 19px;
+  }
+  .chart-plot {
+    gap: 3px;
+    height: 200px;
+  }
+  .chart-value {
+    font-size: 13px;
+  }
+  .chart-x {
+    font-size: 11px;
   }
   .deck-change-label {
     grid-column: 1 / -1;

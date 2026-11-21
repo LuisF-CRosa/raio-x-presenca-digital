@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { compareSummaries } from "@/lib/metrics";
+import { compareSummaries, timeline } from "@/lib/metrics";
 import type { Evidence, HistoryEntry, Level, Report, Review } from "@/lib/types";
+import { BarChart } from "./bar-chart";
 
 // Apresentação do relatório: um assunto por tela, letra grande, botões grandes e linguagem simples.
 // Pensada para quem não quer ler um painel cheio de números de uma vez.
@@ -190,34 +191,44 @@ export function Presentation({ report, history, historyEnabled, onInstagram, onF
     ),
   });
 
-  analysis.acoes.forEach((a, i) => {
+  if (analysis.acoes.length) {
     slides.push({
-      id: `acao-${i + 1}`,
-      nav: `Ação ${i + 1}`,
+      id: "acoes",
+      nav: "Plano de ação",
       body: (
         <>
-          <p className="deck-kicker">{i === 0 ? "Sugestão do Remy · comece por aqui" : `Sugestão do Remy · ação ${i + 1} de ${analysis.acoes.length}`}</p>
-          <h2 className="deck-title">{a.titulo}</h2>
-          <p className="deck-lead">{a.oQueFazer}</p>
-          <div className="deck-pair">
-            <div className="deck-box">
-              <p className="deck-label">Resultado</p>
-              <p className="deck-big">{IMPACT[a.impacto]}</p>
-            </div>
-            <div className="deck-box">
-              <p className="deck-label">Trabalho</p>
-              <p className="deck-big">{EFFORT[a.esforco]}</p>
-            </div>
-          </div>
-          <p className="deck-why">
-            <strong>Por que agora: </strong>
-            {a.porQueTop3}
-          </p>
-          <Origin ids={a.evidencias} byId={byId} />
+          <p className="deck-kicker">Sugestão do Remy</p>
+          <h2 className="deck-title">{analysis.acoes.length === 1 ? "O que fazer primeiro" : `${analysis.acoes.length} ações, na ordem para fazer`}</h2>
+          <ol className="actions">
+            {analysis.acoes.map((a, i) => (
+              <li key={a.titulo} className="action">
+                <span className="action-n num" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <div className="action-body">
+                  <h3 className="action-title">{a.titulo}</h3>
+                  <p>{a.oQueFazer}</p>
+                  <p className="action-tags">
+                    <span className="tag-soft">
+                      <span className="tag-k">Resultado:</span> {IMPACT[a.impacto]}
+                    </span>
+                    <span className="tag-soft">
+                      <span className="tag-k">Trabalho:</span> {EFFORT[a.esforco]}
+                    </span>
+                  </p>
+                  <p className="action-why">
+                    <strong>Por que está aqui: </strong>
+                    {a.porQueTop3}
+                  </p>
+                  <Origin ids={a.evidencias} byId={byId} />
+                </div>
+              </li>
+            ))}
+          </ol>
         </>
       ),
     });
-  });
+  }
 
   if (analysis.elogios.length || analysis.reclamacoes.length) {
     slides.push({
@@ -256,37 +267,57 @@ export function Presentation({ report, history, historyEnabled, onInstagram, onF
     });
   }
 
-  if (fullReviews.status === "ok") {
-    const pct = Math.round((fullReviews.answered / fullReviews.read) * 100);
+  if (fullReviews.status === "ok" || kit.respostas.length) {
+    const ok = fullReviews.status === "ok";
+    const pct = ok ? Math.round((fullReviews.answered / fullReviews.read) * 100) : 0;
+    const truncated = fullReviews.total == null || fullReviews.read < fullReviews.total;
+    const perPeriod = ok ? timeline(fullReviews.items.map((r) => ({ date: r.publishTime, part: r.answered })), truncated) : null;
     slides.push({
-      id: "respostas",
-      nav: "Respostas",
+      id: "avaliacoes",
+      nav: "Avaliações",
       body: (
         <>
-          <h2 className="deck-title">Você responde às avaliações?</h2>
-          <p className="deck-score">
-            <span className="num">{pct}%</span>
-          </p>
-          <p className="deck-lead">
-            das {fullReviews.read} avaliações mais recentes têm resposta do dono.
-            {fullReviews.negativeUnanswered > 0
-              ? ` ${fullReviews.negativeUnanswered} avaliação(ões) com 3 estrelas ou menos estão sem resposta. Quem chega lê essas primeiro.`
-              : " Nenhuma avaliação ruim está sem resposta."}
-          </p>
-          <Origin ids={["T0"]} byId={byId} />
-        </>
-      ),
-    });
-  }
-
-  if (kit.respostas.length) {
-    slides.push({
-      id: "prontas",
-      nav: "Respostas prontas",
-      body: (
-        <>
-          <h2 className="deck-title">Respostas prontas para as piores avaliações</h2>
-          <Replies items={kit.respostas} reviews={reviewById} />
+          <h2 className="deck-title">Avaliações no Google e as suas respostas</h2>
+          {ok && (
+            <>
+              <div className="deck-trio">
+                <div className="deck-box">
+                  <p className="deck-label">Têm resposta sua</p>
+                  <p className="deck-big num">{pct}%</p>
+                  <p className="muted">das {fullReviews.read} mais recentes</p>
+                </div>
+                <div className={fullReviews.negativeUnanswered ? "deck-box deck-box-warn" : "deck-box"}>
+                  <p className="deck-label">Ruins sem resposta</p>
+                  <p className="deck-big num">{fullReviews.negativeUnanswered}</p>
+                  <p className="muted">com 3 estrelas ou menos</p>
+                </div>
+                <div className="deck-box">
+                  <p className="deck-label">Total no Google</p>
+                  <p className="deck-big num">{fullReviews.total ?? fullReviews.read}</p>
+                  <p className="muted">avaliações</p>
+                </div>
+              </div>
+              {perPeriod && (
+                <section className="deck-section">
+                  <h3 className="deck-subtitle">Avaliações recebidas por {perPeriod.unit}</h3>
+                  <p className="muted">Mostra o ritmo do passado: em que meses chegaram mais avaliações e quantas você respondeu.</p>
+                  <BarChart
+                    data={perPeriod}
+                    noun="avaliações"
+                    split={{ part: "Respondidas", rest: "Sem resposta" }}
+                    caption={`Fonte: as ${fullReviews.read} avaliações mais recentes do Google Maps, lidas pela SerpApi.${truncated ? ` O ${perPeriod.unit === "mês" ? "mês" : "período"} mais antigo, lido só em parte, ficou de fora.` : ""}`}
+                  />
+                </section>
+              )}
+              <Origin ids={["T0"]} byId={byId} />
+            </>
+          )}
+          {kit.respostas.length > 0 && (
+            <section className="deck-section">
+              <h3 className="deck-subtitle">Respostas prontas para as piores avaliações</h3>
+              <Replies items={kit.respostas} reviews={reviewById} />
+            </section>
+          )}
         </>
       ),
     });
@@ -360,13 +391,15 @@ export function Presentation({ report, history, historyEnabled, onInstagram, onF
     });
   }
 
+  const igOk = instagram.status === "ok";
+  const posts = igOk ? timeline((instagram.postDates ?? []).map((d) => ({ date: d })), (instagram.sampled ?? 0) >= 12) : null;
   slides.push({
     id: "instagram",
     nav: "Instagram",
     body: (
       <>
         <h2 className="deck-title">Instagram</h2>
-        {instagram.status === "ok" ? (
+        {igOk ? (
           <>
             <p className="deck-lead">
               <a href={instagram.url} target="_blank" rel="noopener noreferrer" className="link">
@@ -388,6 +421,17 @@ export function Presentation({ report, history, historyEnabled, onInstagram, onF
                 <p className="deck-big">{instagram.externalUrl ? "Tem" : "Não tem"}</p>
               </div>
             </div>
+            {posts && (
+              <section className="deck-section">
+                <h3 className="deck-subtitle">Posts por {posts.unit}</h3>
+                <p className="muted">Mostra a frequência de postagens no passado, para ver quando o perfil ficou parado.</p>
+                <BarChart
+                  data={posts}
+                  noun="posts"
+                  caption={`Fonte: os ${instagram.sampled} posts mais recentes do perfil, lidos pela Apify.${(instagram.sampled ?? 0) >= 12 ? ` O ${posts.unit === "mês" ? "mês" : "período"} mais antigo, lido só em parte, ficou de fora.` : ""}`}
+                />
+              </section>
+            )}
             <Origin ids={["I2", "I3", "I4", "I5"]} byId={byId} />
           </>
         ) : instagram.status === "off" && instagram.handle ? (
@@ -401,39 +445,32 @@ export function Presentation({ report, history, historyEnabled, onInstagram, onF
         ) : (
           <InstagramAsk name={place.name} onSubmit={onInstagram} note={instagram.handle ? instagram.message : undefined} />
         )}
+        {(kit.bio || kit.post) && (
+          <section className="deck-section">
+            <h3 className="deck-subtitle">Textos prontos para copiar</h3>
+            {kit.bio && (
+              <div className="deck-box">
+                <p className="deck-label">Sugestão de bio</p>
+                <p className="ready-text">{kit.bio.texto}</p>
+                <CopyButton text={kit.bio.texto} label="Copiar bio" />
+              </div>
+            )}
+            {kit.post && (
+              <div className="deck-box">
+                <p className="deck-label">Um post para esta semana</p>
+                <p className="ready-text">{kit.post.legenda}</p>
+                <p className="muted">
+                  <strong>O que fotografar:</strong> {kit.post.foto}
+                </p>
+                <CopyButton text={kit.post.legenda} label="Copiar legenda" />
+              </div>
+            )}
+            <Origin ids={[...(kit.bio?.evidencias ?? []), ...(kit.post?.evidencias ?? [])].filter((v, i, a) => a.indexOf(v) === i)} byId={byId} />
+          </section>
+        )}
       </>
     ),
   });
-
-  if (kit.bio || kit.post) {
-    slides.push({
-      id: "textos",
-      nav: "Bio e post",
-      body: (
-        <>
-          <h2 className="deck-title">Textos prontos para o Instagram</h2>
-          {kit.bio && (
-            <div className="deck-box">
-              <p className="deck-label">Sugestão de bio</p>
-              <p className="ready-text">{kit.bio.texto}</p>
-              <CopyButton text={kit.bio.texto} label="Copiar bio" />
-            </div>
-          )}
-          {kit.post && (
-            <div className="deck-box">
-              <p className="deck-label">Um post para esta semana</p>
-              <p className="ready-text">{kit.post.legenda}</p>
-              <p className="muted">
-                <strong>O que fotografar:</strong> {kit.post.foto}
-              </p>
-              <CopyButton text={kit.post.legenda} label="Copiar legenda" />
-            </div>
-          )}
-          <Origin ids={[...(kit.bio?.evidencias ?? []), ...(kit.post?.evidencias ?? [])].filter((v, i, a) => a.indexOf(v) === i)} byId={byId} />
-        </>
-      ),
-    });
-  }
 
   const [cur, prev] = history;
   const changes = cur && prev ? compareSummaries(prev.summary, cur.summary) : [];
