@@ -1,5 +1,5 @@
 import "server-only";
-import { instagramStats } from "../metrics";
+import { handleFromHtml, handleFromUrl, instagramStats } from "../metrics";
 import type { Instagram } from "../types";
 
 // Perfil público do Instagram pelo ator apify/instagram-profile-scraper (execução síncrona).
@@ -15,10 +15,34 @@ type ApifyProfile = {
   latestPosts?: { timestamp?: string }[];
 };
 
-export async function fetchInstagram(handle: string | null): Promise<Instagram> {
+/** Procura o @ no site cadastrado no Google (inclui páginas de links como Linktree). */
+export async function findInstagram(website?: string): Promise<{ handle: string; foundIn: "google" | "site" } | null> {
+  const direct = handleFromUrl(website);
+  if (direct) return { handle: direct, foundIn: "google" };
+  if (!website) return null;
+  let url: URL;
+  try {
+    url = new URL(website);
+  } catch {
+    return null;
+  }
+  // Só sites públicos: nada de IP, localhost ou porta estranha.
+  if (!/^https?:$/.test(url.protocol) || /^(localhost|\d+\.\d+\.\d+\.\d+|\[.*\])$/i.test(url.hostname) || url.port) return null;
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(5000), redirect: "follow", headers: { "User-Agent": "Mozilla/5.0 (raio-x de presença digital)" }, cache: "no-store" });
+    if (!res.ok || !(res.headers.get("content-type") ?? "").includes("html")) return null;
+    const html = (await res.text()).slice(0, 500_000);
+    const handle = handleFromHtml(html);
+    return handle ? { handle, foundIn: "site" } : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchInstagram(handle: string | null, foundIn?: Instagram["foundIn"]): Promise<Instagram> {
   const token = process.env.APIFY_TOKEN;
-  if (!handle) return { status: "empty", message: "Nenhum Instagram encontrado no Google nem informado na busca." };
-  if (!token) return { status: "off", handle, url: `https://www.instagram.com/${handle}/`, message: "Leitura do Instagram não configurada (APIFY_TOKEN)." };
+  if (!handle) return { status: "empty", message: "Não encontramos o Instagram no Google nem no site do restaurante." };
+  if (!token) return { status: "off", handle, foundIn, url: `https://www.instagram.com/${handle}/`, message: "Leitura do Instagram não configurada (APIFY_TOKEN)." };
 
   const res = await fetch("https://api.apify.com/v2/acts/apify~instagram-profile-scraper/run-sync-get-dataset-items?timeout=60&maxItems=1", {
     method: "POST",
@@ -28,12 +52,13 @@ export async function fetchInstagram(handle: string | null): Promise<Instagram> 
   });
   if (!res.ok) throw new Error(`Apify: ${res.status}`);
   const [p] = (await res.json()) as ApifyProfile[];
-  if (!p?.username) return { status: "empty", handle, message: `O perfil @${handle} não foi encontrado no Instagram.` };
-  if (p.private) return { status: "empty", handle, message: `O perfil @${handle} é privado.` };
+  if (!p?.username) return { status: "empty", handle, foundIn, message: `O perfil @${handle} não foi encontrado no Instagram.` };
+  if (p.private) return { status: "empty", handle, foundIn, message: `O perfil @${handle} é privado.` };
 
   const timestamps = (p.latestPosts ?? []).flatMap((x) => (x.timestamp ? [x.timestamp] : []));
   return {
     status: "ok",
+    foundIn,
     handle: p.username,
     url: p.url ?? `https://www.instagram.com/${p.username}/`,
     biography: p.biography ?? "",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanHandle, compareSummaries, handleFromUrl, instagramStats, mentioned, pickWorst, reviewStats } from "./metrics.ts";
+import { cleanHandle, compareSummaries, handleFromHtml, handleFromUrl, instagramStats, mentioned, pickWorst, reviewStats } from "./metrics.ts";
 import { comparableScore, computeScore, effectiveWeight } from "./score.ts";
 import type { Analysis, Evidence } from "./types.ts";
 import { validateAnalysis } from "./validate.ts";
@@ -117,4 +117,10 @@ test("histórico: lista só o que mudou e diz se melhorou", () => {
   const c = compareSummaries(prev, cur);
   assert.deepEqual(c.map((x) => x.label), ["Nota geral do raio-x", "Total de avaliações", "Fotos no perfil", "Avaliações respondidas (%)"]);
   assert.ok(c.every((x) => x.better));
+});
+
+test("métricas: acha o @ do Instagram no HTML do site ou do Linktree", () => {
+  assert.equal(handleFromHtml('<a href="https://www.instagram.com/p/xyz">post</a><a href="https://instagram.com/nemapadaria">IG</a>'), "nemapadaria");
+  assert.equal(handleFromHtml('<a href="https://www.instagram.com/explore/">x</a>'), null);
+  assert.equal(handleFromHtml("<p>sem redes</p>"), null);
 });

@@ -1,13 +1,13 @@
 import "server-only";
 import { analyze } from "./analyze";
-import { history, historyEnabled, latestReport, saveReport } from "./db";
+import { history, historyEnabled, latestReport, saveReport, updateReport } from "./db";
 import { aiEvidence, fullReviewsEvidence, instagramEvidence, neighborsEvidence } from "./extra-evidence";
 import { buildKit } from "./kit";
-import { cleanHandle, handleFromUrl, pickWorst, summarize } from "./metrics";
+import { cleanHandle, pickWorst, summarize } from "./metrics";
 import { nearby, neighborhood, placeDetails, toEvidence } from "./places";
-import { comparableScore, computeScore, scoreEvidence } from "./score";
+import { comparableScore, computeScore, scoreEvidence, type ScoreInput } from "./score";
 import { fetchFullReviews } from "./sources/reviews-full";
-import { fetchInstagram } from "./sources/instagram";
+import { fetchInstagram, findInstagram } from "./sources/instagram";
 import { aiSearch } from "./sources/ai-search";
 import type { AiSearch, FullReviews, Instagram, Neighbors, ProgressEvent, Report, StepId, Summary } from "./types";
 
@@ -17,6 +17,25 @@ const dec = (n?: number) => (n == null ? "sem nota" : n.toFixed(1).replace(".", 
 
 // shortcut: sem Supabase, o cache de 24 h fica na memória de cada instância; com Supabase, vem do banco.
 const memory = new Map<string, { at: number; report: Report; summary: Summary }>();
+const ok = (s: { status: string }) => s.status === "ok";
+const igDone = (r: Instagram) => `@${r.handle}: ${r.posts30d} posts nos últimos 30 dias, ${r.externalUrl ? "com" : "sem"} link na bio.`;
+// avaliações vão em reviews/fullReviews; só o resumo T0 fica nas evidências
+const keepEvidence = (e: { id: string }) => (!e.id.startsWith("R") && !e.id.startsWith("T")) || e.id === "T0";
+
+async function remember(placeId: string, report: Report, summary: Summary, emit: Emit, updateId?: string) {
+  if (memory.size > 200) memory.clear();
+  memory.set(placeId, { at: Date.now(), report, summary });
+  emit({ type: "step", step: "historico", status: "running", detail: historyEnabled ? "Guardando no histórico." : "Histórico não configurado." });
+  await (updateId ? updateReport(updateId, report, summary) : saveReport(placeId, report, summary)).catch((e) => console.error("save", e));
+  const past = await history(placeId).catch(() => []);
+  emit({
+    type: "step",
+    step: "historico",
+    status: historyEnabled ? "done" : "skipped",
+    detail: historyEnabled ? `${past.length} rodada(s) no histórico.` : "Histórico não configurado (Supabase).",
+  });
+  emit({ type: "done", report, history: past, historyEnabled, cached: false });
+}
 
 /** Roda uma etapa, avisa o início e o fim e transforma erro em "não medido" em vez de derrubar o relatório. */
 async function step<T extends { status: string; message?: string }>(
@@ -43,15 +62,17 @@ async function step<T extends { status: string; message?: string }>(
 export async function runReport(placeId: string, igInput: string | undefined, emit: Emit) {
   const igAsked = cleanHandle(igInput) ?? undefined;
 
-  // Mesmo restaurante (e mesmo Instagram informado) em 24 h: devolve o guardado, sem gastar nada.
-  const key = `${placeId}|${igAsked ?? ""}`;
-  const mem = memory.get(key);
-  const cached = mem && Date.now() - mem.at < DAY ? mem : await latestReport(placeId, DAY).catch(() => null);
+  // Mesmo restaurante em 24 h: devolve o guardado, sem gastar nada.
+  // Se o dono informou um Instagram que a rodada de hoje não tinha, completa só essa parte.
+  const mem = memory.get(placeId);
+  const cached: { id?: string; report: Report; summary: Summary } | null =
+    (await latestReport(placeId, DAY).catch(() => null)) ?? (mem && Date.now() - mem.at < DAY ? mem : null);
   if (cached && (!igAsked || cached.summary.instagramHandle === igAsked)) {
     emit({ type: "step", step: "historico", status: "done", detail: "Este restaurante já tinha um raio-x de hoje. Mostrando o mesmo." });
     emit({ type: "done", report: cached.report, history: await history(placeId).catch(() => []), historyEnabled, cached: true });
     return;
   }
+  if (cached && igAsked && cached.report.scoreInput) return enrich(placeId, cached, igAsked, emit);
 
   emit({ type: "step", step: "perfil", status: "running", detail: "Buscando o perfil na API oficial do Google." });
   const p = await placeDetails(placeId);
@@ -65,7 +86,6 @@ export async function runReport(placeId: string, igInput: string | undefined, em
   });
 
   const { bairro, cidade } = neighborhood(p);
-  const handle = igAsked ?? handleFromUrl(p.websiteUri);
   const type = p.primaryTypeDisplayName?.text;
   const emptyReviews = { read: 0, answered: 0, negative: 0, negativeUnanswered: 0, items: [] };
 
@@ -81,10 +101,13 @@ export async function runReport(placeId: string, igInput: string | undefined, em
     step<Instagram>(
       emit,
       "instagram",
-      handle ? `Abrindo o Instagram @${handle}.` : "Procurando o Instagram no cadastro do Google.",
-      () => fetchInstagram(handle),
-      (r) => `@${r.handle}: ${r.posts30d} posts nos últimos 30 dias, ${r.externalUrl ? "com" : "sem"} link na bio.`,
-      (message) => ({ status: "error", message, handle: handle ?? undefined }),
+      igAsked ? `Abrindo o Instagram @${igAsked}.` : "Procurando o Instagram no cadastro do Google e no site do restaurante.",
+      async () => {
+        const found = igAsked ? { handle: igAsked, foundIn: "informado" as const } : await findInstagram(p.websiteUri);
+        return fetchInstagram(found?.handle ?? null, found?.foundIn);
+      },
+      igDone,
+      (message) => ({ status: "error", message, handle: igAsked }),
     ),
     step<Neighbors>(
       emit,
@@ -128,8 +151,7 @@ export async function runReport(placeId: string, igInput: string | undefined, em
   ]);
 
   emit({ type: "step", step: "nota", status: "running", detail: "Calculando a nota." });
-  const ok = (s: { status: string }) => s.status === "ok";
-  const score = computeScore({
+  const scoreInput: Omit<ScoreInput, "now"> = {
     rating: p.rating,
     userRatingCount: p.userRatingCount,
     photos: p.photos?.length ?? 0,
@@ -140,7 +162,8 @@ export async function runReport(placeId: string, igInput: string | undefined, em
     answeredPct: ok(fullReviews) && fullReviews.read ? (fullReviews.answered / fullReviews.read) * 100 : null,
     instagram: ok(instagram) ? { posts30d: instagram.posts30d ?? 0, hasBioLink: Boolean(instagram.externalUrl) } : null,
     ai: ok(ai) ? { hits: ai.questions.filter((q) => q.appeared).length, total: ai.questions.length } : null,
-  });
+  };
+  const score = computeScore(scoreInput);
   emit({ type: "step", step: "nota", status: "done", detail: `Nota geral ${score.overall} de 100.` });
 
   const all = [
@@ -177,7 +200,7 @@ export async function runReport(placeId: string, igInput: string | undefined, em
     place: { id: p.id, name, address: p.formattedAddress, type, mapsUrl: p.googleMapsUri },
     fetchedAt: new Date().toISOString(),
     score,
-    evidence: all.filter((e) => (!e.id.startsWith("R") && !e.id.startsWith("T")) || e.id === "T0"), // avaliações vão em reviews/fullReviews
+    evidence: all.filter(keepEvidence),
     reviews,
     analysis,
     fullReviews,
@@ -185,14 +208,42 @@ export async function runReport(placeId: string, igInput: string | undefined, em
     aiSearch: ai,
     neighbors,
     kit,
+    scoreInput,
   };
-  const summary = summarize(report, igAsked);
-  if (memory.size > 200) memory.clear();
-  memory.set(key, { at: Date.now(), report, summary });
+  await remember(placeId, report, summarize(report, instagram.handle), emit);
+}
 
-  emit({ type: "step", step: "historico", status: "running", detail: historyEnabled ? "Guardando no histórico." : "Histórico não configurado." });
-  await saveReport(placeId, report, summary).catch((e) => console.error("save", e));
-  const past = await history(placeId).catch(() => []);
-  emit({ type: "step", step: "historico", status: historyEnabled ? "done" : "skipped", detail: historyEnabled ? `${past.length} rodada(s) no histórico.` : "Histórico não configurado (Supabase)." });
-  emit({ type: "done", report, history: past, historyEnabled, cached: false });
+/** O dono informou o Instagram depois: lê só o Instagram, recalcula a nota e refaz o plano. O resto vem da rodada de hoje. */
+async function enrich(placeId: string, cached: { id?: string; report: Report }, handle: string, emit: Emit) {
+  const r = cached.report;
+  for (const id of ["perfil", "avaliacoes", "vizinhos", "busca"] as StepId[]) {
+    emit({ type: "step", step: id, status: "done", detail: "Reaproveitado da rodada de hoje." });
+  }
+  const instagram = await step<Instagram>(
+    emit,
+    "instagram",
+    `Abrindo o Instagram @${handle}.`,
+    () => fetchInstagram(handle, "informado"),
+    igDone,
+    (message) => ({ status: "error", message, handle, foundIn: "informado" }),
+  );
+  const scoreInput = {
+    ...r.scoreInput!,
+    instagram: ok(instagram) ? { posts30d: instagram.posts30d ?? 0, hasBioLink: Boolean(instagram.externalUrl) } : null,
+  };
+  const score = computeScore(scoreInput);
+  emit({ type: "step", step: "nota", status: "done", detail: `Nota geral ${score.overall} de 100.` });
+  const all = [
+    ...r.evidence.filter((e) => !e.id.startsWith("S") && !e.id.startsWith("I")),
+    ...scoreEvidence(score),
+    ...instagramEvidence(instagram),
+    ...r.reviews,
+    ...r.fullReviews.items,
+  ];
+  emit({ type: "step", step: "analise", status: "running", detail: "Refazendo o plano de ação com o Instagram." });
+  const analysis = await analyze(r.place.name, all);
+  emit({ type: "step", step: "analise", status: "done", detail: `${analysis.acoes.length} ações.` });
+  emit({ type: "step", step: "kit", status: "done", detail: "Reaproveitado da rodada de hoje." });
+  const report: Report = { ...r, fetchedAt: new Date().toISOString(), score, scoreInput, instagram, analysis, evidence: all.filter(keepEvidence) };
+  await remember(placeId, report, summarize(report, instagram.handle), emit, cached.id);
 }

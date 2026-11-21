@@ -51,6 +51,15 @@ export function handleFromUrl(url?: string): string | null {
   return m && !NOT_HANDLES.has(m[1].toLowerCase()) ? m[1].toLowerCase() : null;
 }
 
+/** Primeiro perfil do Instagram citado num HTML (site do restaurante, Linktree etc.). */
+export function handleFromHtml(html: string): string | null {
+  for (const m of html.matchAll(/instagram\.com\/([A-Za-z0-9._]{1,30})/gi)) {
+    const h = m[1].toLowerCase();
+    if (!NOT_HANDLES.has(h) && !h.startsWith("_") && h !== "instagram") return h;
+  }
+  return null;
+}
+
 /** Aceita "@nome", "nome" ou a URL do perfil. */
 export function cleanHandle(input?: string): string | null {
   if (!input) return null;

@@ -76,6 +76,8 @@ export type Instagram = ModuleStatus & {
   posts30d?: number;
   lastPostDays?: number | null;
   sampled?: number; // quantos posts recentes a fonte devolveu
+  /** De onde veio o @: cadastro no Google, site do restaurante ou digitado pelo dono. */
+  foundIn?: "google" | "site" | "informado";
 };
 
 export type AiQuestion = { id: string; question: string; appeared: boolean; places: string[]; sources: string[] };
@@ -114,6 +116,8 @@ export type Report = {
   aiSearch: AiSearch;
   neighbors: Neighbors;
   kit: Kit;
+  /** Entradas da nota, para recalcular quando o dono completa o Instagram. */
+  scoreInput?: Omit<import("./score").ScoreInput, "now">;
 };
 
 /** Resumo guardado a cada rodada, para comparar um mês com o outro. */

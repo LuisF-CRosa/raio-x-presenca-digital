@@ -4,6 +4,7 @@ import { useState } from "react";
 import { compareSummaries } from "@/lib/metrics";
 import { effectiveWeight } from "@/lib/score";
 import type { Evidence, HistoryEntry, Level, ModuleStatus, Report, Review, Theme } from "@/lib/types";
+import { InstagramAsk } from "./presentation";
 
 const LEVEL: Record<Level, string> = { alto: "Alto", medio: "Médio", baixo: "Baixo" };
 const dec = (n?: number) => (n == null ? "sem nota" : n.toFixed(1).replace(".", ","));
@@ -164,9 +165,9 @@ function History({ history, enabled, cached }: { history: HistoryEntry[]; enable
   );
 }
 
-type Props = { report: Report; history: HistoryEntry[]; historyEnabled: boolean; cached: boolean };
+type Props = { report: Report; history: HistoryEntry[]; historyEnabled: boolean; cached: boolean; onInstagram: (handle: string) => void };
 
-export function ReportView({ report, history, historyEnabled, cached }: Props) {
+export function ReportView({ report, history, historyEnabled, cached, onInstagram }: Props) {
   const { place, score, evidence, reviews, analysis, fullReviews, instagram, aiSearch, neighbors, kit } = report;
   const allReviews = [...reviews, ...fullReviews.items];
   const byId = new Map<string, Evidence>([...evidence, ...allReviews].map((e) => [e.id, e]));
@@ -407,7 +408,9 @@ export function ReportView({ report, history, historyEnabled, cached }: Props) {
 
         <section className="card" aria-labelledby="ig">
           <h3 id="ig">Instagram</h3>
-          {instagram.status !== "ok" ? (
+          {instagram.status === "empty" || instagram.status === "error" ? (
+            <InstagramAsk name={place.name} onSubmit={onInstagram} note={instagram.handle ? instagram.message : undefined} />
+          ) : instagram.status !== "ok" ? (
             <>
               <Off m={instagram} />
               {instagram.url && (

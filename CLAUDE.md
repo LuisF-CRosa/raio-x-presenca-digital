@@ -16,9 +16,10 @@ Para qualquer mudança, abra a skill `raio-x-workflow` (`.claude/skills/raio-x-w
 - `src/lib/report.ts`: orquestra as etapas, emite o progresso e guarda no histórico.
 - `src/lib/db.ts` + `supabase/migrations/`: histórico no Supabase (opcional).
 - `src/app/api/report/route.ts`: responde em NDJSON (um evento por linha) para a tela de espera.
-- `src/components/`: busca, tela de espera (`progress.tsx`) e relatório.
+- `src/components/`: busca, tela de espera (`progress.tsx`), apresentação um assunto por tela (`presentation.tsx`, a vista padrão) e relatório completo (`report-view.tsx`).
 
 ## Estado atual
 
 - 2026-11-20: primeira versão publicada em https://raio-x-de-presenca-digital-de-resta.vercel.app, com a identidade do site do Remy.
 - 2026-11-20: avaliações completas, Instagram, busca por IA, vizinhos, coisas prontas, tela de espera e histórico. SerpApi, Apify e Supabase dependem das chaves na Vercel.
+- 2026-11-20: Instagram procurado sozinho (Google e site); se não achar, a apresentação pede o @ e completa só essa parte. Apresentação um assunto por tela para o público mais velho.

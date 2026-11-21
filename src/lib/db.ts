@@ -32,13 +32,13 @@ export async function history(placeId: string): Promise<HistoryEntry[]> {
 }
 
 /** Relatório completo mais recente, se for mais novo que maxAgeMs. */
-export async function latestReport(placeId: string, maxAgeMs: number): Promise<{ report: Report; summary: Summary } | null> {
+export async function latestReport(placeId: string, maxAgeMs: number): Promise<{ id?: string; report: Report; summary: Summary } | null> {
   if (!historyEnabled) return null;
   const since = new Date(Date.now() - maxAgeMs).toISOString();
   const res = await rest(
-    `raiox_reports?place_id=eq.${encodeURIComponent(placeId)}&created_at=gte.${encodeURIComponent(since)}&select=report,summary&order=created_at.desc&limit=1`,
+    `raiox_reports?place_id=eq.${encodeURIComponent(placeId)}&created_at=gte.${encodeURIComponent(since)}&select=id,report,summary&order=created_at.desc&limit=1`,
   );
-  const [row] = (await res.json()) as { report: Report; summary: Summary }[];
+  const [row] = (await res.json()) as { id: string; report: Report; summary: Summary }[];
   return row ?? null;
 }
 
@@ -48,5 +48,15 @@ export async function saveReport(placeId: string, report: Report, summary: Summa
     method: "POST",
     headers: { Prefer: "return=minimal" },
     body: JSON.stringify({ place_id: placeId, overall: report.score.overall, summary, report }),
+  });
+}
+
+/** Atualiza a rodada de hoje (quando o dono completa o Instagram), sem criar outra linha no histórico. */
+export async function updateReport(id: string, report: Report, summary: Summary) {
+  if (!historyEnabled) return;
+  await rest(`raiox_reports?id=eq.${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { Prefer: "return=minimal" },
+    body: JSON.stringify({ overall: report.score.overall, summary, report }),
   });
 }

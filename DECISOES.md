@@ -55,7 +55,9 @@ A rota `/api/report` responde em NDJSON: uma linha por evento, enquanto as etapa
 ### Instagram: Apify
 
 - **Por quê**: a API oficial do Instagram só funciona com o dono conectado. O Apify lê o perfil público (bio, link na bio, 12 posts mais recentes com data) por chamada síncrona, com crédito gratuito mensal; custa frações de centavo por perfil.
-- **Qual perfil**: o `@` informado no campo opcional ou, se ele estiver vazio, o Instagram cadastrado como site no Google. Perfil privado não é lido.
+- **Qual perfil, sem perguntar ao dono**: primeiro o Instagram cadastrado como site no Google; depois o primeiro link de Instagram no HTML do site cadastrado (inclui páginas de links como Linktree, quando elas trazem o link no HTML). Só sites públicos são abertos (nada de IP, localhost ou porta), com 5 s de limite.
+- **Quando não acha**: a apresentação pede o `@`. O raio-x lê só o Instagram, recalcula a nota e refaz o plano; perfil, avaliações, vizinhos, busca por IA e textos prontos vêm da rodada de hoje (sem gastar de novo). Com Supabase, a rodada do dia é atualizada, sem criar outra linha no histórico.
+- Perfil privado não é lido.
 
 ### Busca por IA: Claude com pesquisa na web
 
@@ -86,6 +88,18 @@ A rota `/api/report` responde em NDJSON: uma linha por evento, enquanto as etapa
 - **Custo estimado por relatório novo**: Claude (análise, textos prontos e 2 perguntas com até 3 pesquisas cada, US$ 10 por mil pesquisas) fica na casa de US$ 0,30 a 0,50. Google, SerpApi e Apify ficam nos planos gratuitos.
 
 ## Interface
+
+### Apresentação, um assunto por tela
+
+Parte do público é mais velha e não quer um painel cheio de números. Por isso o relatório abre como uma apresentação:
+
+- **Uma tela por assunto**: nota, cada uma das 3 ações, o que os clientes falam, respostas às avaliações, respostas prontas, busca por IA, vizinhos, Instagram, bio e post, evolução. Telas sem dado não aparecem.
+- **Letra maior** (19 a 21 px no texto, números de até 120 px), **botões de 56 px** com o nome da próxima tela ("Próximo: Ação 2"), atalhos pelo teclado (setas) e lista de assuntos clicável no topo.
+- **Linguagem simples**: "Faz muita diferença" e "Rápido de fazer" no lugar de impacto e esforço; "Ponto mais forte" e "O que mais puxa a nota para baixo".
+- **Fonte em toda tela**: "De onde vem isso?" abre as evidências em palavras (dado, valor e origem), sem códigos.
+- O **relatório completo** continua a um clique, para quem quer ver tudo de uma vez.
+
+### Visual
 
 - Identidade visual do site do Remy (tokens de cor, cantos, sombras, faixa azul com granulado, Caveat, sublinhado amarelo à mão por trás da palavra).
 - Desenhada primeiro para computador e revisada em 390 px.

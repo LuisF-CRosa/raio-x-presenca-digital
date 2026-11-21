@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import type { HistoryEntry, ProgressEvent, Report, StepId } from "@/lib/types";
+import { Presentation } from "./presentation";
 import { Progress, type StepState } from "./progress";
 import { ReportView } from "./report-view";
 import { Search, type Suggestion } from "./search";
@@ -11,7 +12,7 @@ type State =
   | { kind: "idle" }
   | { kind: "loading"; name: string; steps: Partial<Record<StepId, StepState>> }
   | { kind: "error"; message: string }
-  | { kind: "done"; report: Report; history: HistoryEntry[]; historyEnabled: boolean; cached: boolean };
+  | { kind: "done"; report: Report; history: HistoryEntry[]; historyEnabled: boolean; cached: boolean; full: boolean };
 
 // Sublinhado à mão, o mesmo traço do site do Remy.
 function Underline() {
@@ -24,15 +25,17 @@ function Underline() {
 
 export function App() {
   const [state, setState] = useState<State>({ kind: "idle" });
-  const [instagram, setInstagram] = useState("");
+  const [current, setCurrent] = useState<Suggestion | null>(null);
 
-  async function pick(s: Suggestion) {
+  // O Instagram é procurado sozinho; o dono só informa o @ quando o raio-x não acha.
+  async function pick(s: Suggestion, instagram?: string) {
+    setCurrent(s);
     setState({ kind: "loading", name: s.main, steps: {} });
     try {
       const res = await fetch("/api/report", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ placeId: s.placeId, instagram: instagram.trim() || undefined }),
+        body: JSON.stringify({ placeId: s.placeId, instagram }),
       });
       if (!res.ok || !res.body) {
         const data = await res.json().catch(() => ({}));
@@ -53,7 +56,7 @@ export function App() {
           if (e.type === "step") {
             setState((st) => (st.kind === "loading" ? { ...st, steps: { ...st.steps, [e.step]: { status: e.status, detail: e.detail } } } : st));
           } else if (e.type === "done") {
-            setState({ kind: "done", report: e.report, history: e.history, historyEnabled: e.historyEnabled, cached: e.cached });
+            setState({ kind: "done", report: e.report, history: e.history, historyEnabled: e.historyEnabled, cached: e.cached, full: false });
             return;
           } else {
             throw new Error(e.message);
@@ -99,24 +102,7 @@ export function App() {
               </p>
             </>
           )}
-          <div className={idle ? "inputs" : "inputs inputs-compact"}>
-            <Search onPick={pick} disabled={state.kind === "loading"} compact={!idle} />
-            <div className="ig-field">
-              <label htmlFor="instagram" className="search-label">
-                Instagram <span className="optional">(opcional)</span>
-              </label>
-              <input
-                id="instagram"
-                type="text"
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="@seurestaurante"
-                value={instagram}
-                disabled={state.kind === "loading"}
-                onChange={(e) => setInstagram(e.target.value)}
-              />
-            </div>
-          </div>
+          <Search onPick={(s) => pick(s)} disabled={state.kind === "loading"} compact={!idle} />
         </div>
       </section>
 
@@ -152,9 +138,34 @@ export function App() {
           </ol>
         )}
 
-        {state.kind === "done" && (
-          <ReportView report={state.report} history={state.history} historyEnabled={state.historyEnabled} cached={state.cached} />
-        )}
+        {state.kind === "done" &&
+          (state.full ? (
+            <>
+              <p className="back">
+                <button type="button" className="btn-big btn-outline" onClick={() => setState({ ...state, full: false })}>
+                  Voltar à apresentação
+                </button>
+              </p>
+              <ReportView
+                report={state.report}
+                history={state.history}
+                historyEnabled={state.historyEnabled}
+                cached={state.cached}
+                onInstagram={(h) => current && pick(current, h)}
+              />
+            </>
+          ) : (
+            <Presentation
+              report={state.report}
+              history={state.history}
+              historyEnabled={state.historyEnabled}
+              onInstagram={(h) => current && pick(current, h)}
+              onFull={() => {
+                setState({ ...state, full: true });
+                window.scrollTo({ top: 0 });
+              }}
+            />
+          ))}
       </main>
 
       <footer className="footer">
