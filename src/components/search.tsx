@@ -82,7 +82,7 @@ export function Search({ onPick, disabled, compact }: Props) {
   return (
     <div className={compact ? "search search-compact" : "search"}>
       <label htmlFor="busca" className="search-label">
-        {compact ? "Ver outro restaurante" : "Nome do restaurante"}
+        {compact ? "Ver outro lugar" : "Nome do restaurante, café, padaria ou sorveteria"}
       </label>
       <div className="search-box">
         <input
@@ -130,7 +130,7 @@ export function Search({ onPick, disabled, compact }: Props) {
       <p className="search-hint" aria-live="polite">
         {(long && error) ||
           (noResults
-            ? "Nenhum restaurante com esse nome no Google. Tente incluir o bairro."
+            ? "Nenhum lugar de comida com esse nome no Google. Tente incluir o bairro."
             : compact
               ? ""
               : "Digite pelo menos 3 letras. A lista vem do Google Maps.")}

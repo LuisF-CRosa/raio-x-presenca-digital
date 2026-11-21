@@ -12,6 +12,16 @@ function key() {
 
 export type Suggestion = { placeId: string; main: string; secondary: string };
 
+// Qualquer comércio de comida e bebida. O filtro da API aceita só 5 tipos (e deixava de fora
+// sorveteria, doceria, açaíteria...), então a busca vem sem filtro e o código filtra pelos tipos de cada sugestão.
+const FOOD_TYPES = new Set([
+  "food", "restaurant", "cafe", "coffee_shop", "cafeteria", "bakery", "bar", "pub", "wine_bar", "bar_and_grill",
+  "ice_cream_shop", "dessert_shop", "dessert_restaurant", "confectionery", "candy_store", "chocolate_shop",
+  "donut_shop", "bagel_shop", "acai_shop", "juice_shop", "tea_house", "sandwich_shop", "deli", "diner",
+  "food_court", "meal_takeaway", "meal_delivery", "butcher_shop", "brewery", "brewpub", "winery",
+]);
+export const isFood = (types: string[] = []) => types.some((t) => FOOD_TYPES.has(t) || t.endsWith("_restaurant"));
+
 export async function autocomplete(input: string, sessionToken: string): Promise<Suggestion[]> {
   const res = await fetch(`${BASE}/places:autocomplete`, {
     method: "POST",
@@ -21,7 +31,7 @@ export async function autocomplete(input: string, sessionToken: string): Promise
       sessionToken,
       languageCode: "pt-BR",
       regionCode: "br",
-      includedPrimaryTypes: ["restaurant", "cafe", "bar", "bakery", "meal_takeaway"],
+      includedRegionCodes: ["br"],
     }),
     cache: "no-store",
   });
@@ -30,6 +40,7 @@ export async function autocomplete(input: string, sessionToken: string): Promise
     suggestions?: {
       placePrediction?: {
         placeId: string;
+        types?: string[];
         structuredFormat?: { mainText?: { text: string }; secondaryText?: { text: string } };
         text?: { text: string };
       };
@@ -38,6 +49,7 @@ export async function autocomplete(input: string, sessionToken: string): Promise
   return (data.suggestions ?? [])
     .map((s) => s.placePrediction)
     .filter((p) => p !== undefined)
+    .filter((p) => isFood(p.types))
     .map((p) => ({
       placeId: p.placeId,
       main: p.structuredFormat?.mainText?.text ?? p.text?.text ?? "",
