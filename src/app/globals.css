@@ -1892,6 +1892,12 @@ a.chip:hover {
   cursor: pointer;
   transition: background-color 0.15s var(--ease);
 }
+a.btn-big {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
 .btn-solid {
   background: var(--royal);
   color: #fff;

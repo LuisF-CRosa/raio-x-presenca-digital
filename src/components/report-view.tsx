@@ -288,6 +288,11 @@ export function ReportView({ report, history, historyEnabled, cached, onInstagra
                       <p className="kit-text">{r.texto}</p>
                       <div className="kit-actions">
                         <Copy text={r.texto} />
+                        {(rev?.url ?? place.mapsUrl) && (
+                          <a className="link" href={rev?.url ?? place.mapsUrl} target="_blank" rel="noopener noreferrer">
+                            Abrir a avaliação no Google para responder
+                          </a>
+                        )}
                         <Sources ids={[r.avaliacao]} byId={byId} />
                       </div>
                     </li>

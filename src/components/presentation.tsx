@@ -69,7 +69,7 @@ function CopyButton({ text, label = "Copiar texto" }: { text: string; label?: st
   );
 }
 
-function Replies({ items, reviews }: { items: Report["kit"]["respostas"]; reviews: Map<string, Review> }) {
+function Replies({ items, reviews, mapsUrl }: { items: Report["kit"]["respostas"]; reviews: Map<string, Review>; mapsUrl?: string }) {
   const [i, setI] = useState(0);
   const r = items[i];
   const rev = reviews.get(r.avaliacao);
@@ -91,13 +91,19 @@ function Replies({ items, reviews }: { items: Report["kit"]["respostas"]; review
       <p className="reply-label">Sugestão de resposta</p>
       <p className="ready-text">{r.texto}</p>
       <div className="deck-row">
-        <CopyButton text={r.texto} label="Copiar resposta" />
+        <CopyButton text={r.texto} label="1. Copiar resposta" />
+        {(rev?.url ?? mapsUrl) && (
+          <a className="btn-big btn-solid" href={rev?.url ?? mapsUrl} target="_blank" rel="noopener noreferrer">
+            2. Abrir a avaliação no Google
+          </a>
+        )}
         {items.length > 1 && (
           <button type="button" className="btn-big btn-outline" onClick={() => setI((i + 1) % items.length)}>
             Ver a próxima resposta
           </button>
         )}
       </div>
+      <p className="muted">Copie a resposta, abra a avaliação e cole no campo “Responder”. Para responder, entre com a conta Google do restaurante.</p>
     </div>
   );
 }
@@ -315,7 +321,7 @@ export function Presentation({ report, history, historyEnabled, onInstagram, onF
           {kit.respostas.length > 0 && (
             <section className="deck-section">
               <h3 className="deck-subtitle">Respostas prontas para as piores avaliações</h3>
-              <Replies items={kit.respostas} reviews={reviewById} />
+              <Replies items={kit.respostas} reviews={reviewById} mapsUrl={place.mapsUrl} />
             </section>
           )}
         </>
