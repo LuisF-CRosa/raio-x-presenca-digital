@@ -106,7 +106,9 @@ export function App() {
         </div>
       </section>
 
-      <main className="wrap">
+      {/* main na largura toda: recorta o card que sai pelo lado na animação sem cortá-lo na borda da coluna */}
+      <main>
+        <div className="wrap">
         {state.kind === "loading" && <Progress name={state.name} steps={state.steps} />}
 
         {state.kind === "error" && (
@@ -166,6 +168,7 @@ export function App() {
               }}
             />
           ))}
+        </div>
       </main>
 
       <footer className="footer">

@@ -1,4 +1,5 @@
 import "server-only";
+import { getCache } from "@vercel/functions";
 import { analyze } from "./analyze";
 import { history, historyEnabled, latestReport, saveReport, updateReport } from "./db";
 import { aiEvidence, fullReviewsEvidence, instagramEvidence, neighborsEvidence } from "./extra-evidence";
@@ -12,19 +13,31 @@ import { aiSearch } from "./sources/ai-search";
 import type { AiSearch, FullReviews, Instagram, Neighbors, ProgressEvent, Report, StepId, Summary } from "./types";
 
 type Emit = (e: ProgressEvent) => void;
-const DAY = 86_400_000;
+const BRT = 3 * 3_600_000; // horário de Brasília (UTC-3, sem horário de verão)
 const dec = (n?: number) => (n == null ? "sem nota" : n.toFixed(1).replace(".", ","));
 
-// shortcut: sem Supabase, o cache de 24 h fica na memória de cada instância; com Supabase, vem do banco.
-const memory = new Map<string, { at: number; report: Report; summary: Summary }>();
+// Mesmo restaurante no mesmo dia (horário de Brasília) reaproveita o raio-x, sem gastar API.
+// O cache de execução da Vercel é compartilhado entre as instâncias; rodando local, fica na memória.
+type Cached = { id?: string; report: Report; summary: Summary };
+const dayCache = (() => {
+  try {
+    return getCache({ namespace: "raiox" });
+  } catch (e) {
+    console.error("cache", e); // sem cache: o relatório ainda funciona, só gasta de novo
+    return null;
+  }
+})();
+const today = () => new Date(Date.now() - BRT).toISOString().slice(0, 10);
+const msSinceMidnight = () => (Date.now() - BRT) % 86_400_000;
+const dayKey = (placeId: string) => `${placeId}:${today()}`;
 const ok = (s: { status: string }) => s.status === "ok";
 const igDone = (r: Instagram) => `@${r.handle}: ${r.posts30d} posts nos últimos 30 dias, ${r.externalUrl ? "com" : "sem"} link na bio.`;
 // avaliações vão em reviews/fullReviews; só o resumo T0 fica nas evidências
 const keepEvidence = (e: { id: string }) => (!e.id.startsWith("R") && !e.id.startsWith("T")) || e.id === "T0";
 
 async function remember(placeId: string, report: Report, summary: Summary, emit: Emit, updateId?: string) {
-  if (memory.size > 200) memory.clear();
-  memory.set(placeId, { at: Date.now(), report, summary });
+  const ttl = Math.max(60, Math.ceil((86_400_000 - msSinceMidnight()) / 1000)); // até a meia-noite
+  await dayCache?.set(dayKey(placeId), { report, summary } satisfies Cached, { ttl }).catch((e) => console.error("cache", e));
   emit({ type: "step", step: "historico", status: "running", detail: historyEnabled ? "Guardando no histórico." : "Histórico não configurado." });
   await (updateId ? updateReport(updateId, report, summary) : saveReport(placeId, report, summary)).catch((e) => console.error("save", e));
   const past = await history(placeId).catch(() => []);
@@ -59,17 +72,23 @@ async function step<T extends { status: string; message?: string }>(
   }
 }
 
-export async function runReport(placeId: string, igInput: string | undefined, emit: Emit) {
+/** `allowed` só é consultado quando vai gastar API: abrir de novo um raio-x de hoje não conta no limite. */
+export async function runReport(placeId: string, igInput: string | undefined, emit: Emit, allowed: () => boolean) {
   const igAsked = cleanHandle(igInput) ?? undefined;
 
-  // Mesmo restaurante em 24 h: devolve o guardado, sem gastar nada.
+  // Mesmo restaurante hoje: devolve o guardado, sem gastar nada.
   // Se o dono informou um Instagram que a rodada de hoje não tinha, completa só essa parte.
-  const mem = memory.get(placeId);
-  const cached: { id?: string; report: Report; summary: Summary } | null =
-    (await latestReport(placeId, DAY).catch(() => null)) ?? (mem && Date.now() - mem.at < DAY ? mem : null);
+  // O banco vem primeiro porque guarda o id da linha (a rodada completada atualiza a mesma linha).
+  const cached: Cached | null =
+    (await latestReport(placeId, msSinceMidnight()).catch(() => null)) ??
+    (((await dayCache?.get(dayKey(placeId)).catch(() => null)) ?? null) as Cached | null);
   if (cached && (!igAsked || cached.summary.instagramHandle === igAsked)) {
     emit({ type: "step", step: "historico", status: "done", detail: "Este restaurante já tinha um raio-x de hoje. Mostrando o mesmo." });
     emit({ type: "done", report: cached.report, history: await history(placeId).catch(() => []), historyEnabled, cached: true });
+    return;
+  }
+  if (!allowed()) {
+    emit({ type: "error", message: "Limite de relatórios atingido. Tente de novo mais tarde." });
     return;
   }
   if (cached && igAsked && cached.report.scoreInput) return enrich(placeId, cached, igAsked, emit);

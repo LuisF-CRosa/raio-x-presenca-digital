@@ -469,33 +469,37 @@ export function Presentation({ report, history, historyEnabled, onInstagram, onF
     ),
   });
 
-  const [index, setIndex] = useState(0);
+  // from = card que estava na frente; dir = para que lado a pessoa foi (define a animação)
+  const [nav, setNav] = useState<{ index: number; from: number | null; dir: "next" | "prev" }>({ index: 0, from: null, dir: "next" });
   const N = slides.length;
-  const i = Math.min(index, N - 1);
+  const i = Math.min(nav.index, N - 1);
   const deckRef = useRef<HTMLElement>(null);
   const first = useRef(true);
   const touch = useRef<{ x: number; y: number } | null>(null);
 
   // Do último card, avançar volta ao primeiro (e do primeiro, voltar vai ao último).
-  const go = (n: number) => setIndex(((n % N) + N) % N);
+  const go = (n: number, dir: "next" | "prev" = n > i ? "next" : "prev") => {
+    const target = ((n % N) + N) % N;
+    if (target !== i) setNav({ index: target, from: i, dir });
+  };
 
-  // Enquadra o carrossel inteiro na tela ao abrir e sempre que ele sair do enquadramento.
+  // Ao trocar de card: se a pessoa tinha rolado para baixo num card comprido, volta ao topo do carrossel.
   useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
     const el = deckRef.current;
     if (!el) return;
-    const r = el.getBoundingClientRect();
-    if (first.current || r.top < 0 || r.bottom > window.innerHeight + 1) {
-      el.scrollIntoView({ behavior: first.current ? "auto" : "smooth", block: "start" });
-    }
-    if (!first.current) el.querySelector<HTMLElement>(".deck-card.is-current")?.focus({ preventScroll: true });
-    first.current = false;
+    if (el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    el.querySelector<HTMLElement>(".deck-card.is-current")?.focus({ preventScroll: true });
   }, [i]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest("input, textarea")) return;
-      if (e.key === "ArrowRight") go(i + 1);
-      if (e.key === "ArrowLeft") go(i - 1);
+      if (e.key === "ArrowRight") go(i + 1, "next");
+      if (e.key === "ArrowLeft") go(i - 1, "prev");
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -504,20 +508,25 @@ export function Presentation({ report, history, historyEnabled, onInstagram, onF
   const next = slides[(i + 1) % N];
   const prevSlide = slides[(i - 1 + N) % N];
 
-  /** Posição de cada card no baralho: 0 = na frente, 1 e 2 = atrás, -1 = acabou de sair pela esquerda. */
-  const position = (n: number) => {
-    const off = (n - i + N) % N;
-    return off === N - 1 && N > 3 ? -1 : off;
+  /** Classe de cada card: posição no monte (0 = na frente, 1 e 2 = atrás) e a animação da troca. */
+  const cardClass = (n: number) => {
+    const pos = (n - i + N) % N;
+    let c = `card deck-card pos-${pos > 2 ? "far" : pos}`;
+    if (pos === 0) c += " is-current";
+    if (nav.from === n) c += nav.dir === "next" ? " to-back" : " to-under"; // a da frente vai para o fundo do monte, ou fica logo atrás
+    if (pos === 0 && nav.from !== null && nav.dir === "prev") c += " from-back"; // a do fundo volta para a frente
+    return c;
   };
 
   const arrow = (side: "prev" | "next") => {
     const target = side === "next" ? next : prevSlide;
     return (
       <div className={`deck-arrow-wrap deck-arrow-${side}`}>
+        <div className="deck-arrow-sticky">
         <button
           type="button"
           className="deck-arrow"
-          onClick={() => go(side === "next" ? i + 1 : i - 1)}
+          onClick={() => go(side === "next" ? i + 1 : i - 1, side)}
           aria-label={`${side === "next" ? "Próximo" : "Anterior"}: ${target.nav}`}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -527,6 +536,7 @@ export function Presentation({ report, history, historyEnabled, onInstagram, onF
         <span className="deck-arrow-label" aria-hidden="true">
           {side === "next" && i === N - 1 ? "Voltar ao início" : target.nav}
         </span>
+        </div>
       </div>
     );
   };
@@ -557,16 +567,18 @@ export function Presentation({ report, history, historyEnabled, onInstagram, onF
             const dx = e.changedTouches[0].clientX - t.x;
             const dy = e.changedTouches[0].clientY - t.y;
             // só conta como deslizar se o gesto for claramente para o lado
-            if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? i + 1 : i - 1);
+            if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+              if (dx < 0) go(i + 1, "next");
+              else go(i - 1, "prev");
+            }
           }}
         >
           {slides.map((s, n) => {
-            const pos = position(n);
-            const current = pos === 0;
+            const current = n === i;
             return (
               <div
                 key={s.id}
-                className={`card deck-card pos-${pos > 3 ? "far" : pos === -1 ? "out" : pos}${current ? " is-current" : ""}`}
+                className={cardClass(n)}
                 tabIndex={current ? -1 : undefined}
                 inert={!current}
                 aria-hidden={!current}

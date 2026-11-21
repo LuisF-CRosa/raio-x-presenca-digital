@@ -11,7 +11,7 @@
 | Avaliações completas | SerpApi (Google Maps Reviews) | Ver "Fontes extras". |
 | Instagram | Apify (`apify/instagram-profile-scraper`) | Ver "Fontes extras". |
 | Busca por IA | Claude com a ferramenta de pesquisa na web | Ver "Fontes extras". |
-| Banco | Supabase (Postgres), pela API REST | Recomendação do case. Guarda cada rodada para o histórico e serve de cache de 24 h. |
+| Banco | Supabase (Postgres), pela API REST | Recomendação do case. Guarda cada rodada para o histórico e serve de cache do dia. |
 
 ### Por que o SDK da Anthropic e não Mastra ou Vercel AI SDK
 
@@ -49,7 +49,7 @@ A rota `/api/report` responde em NDJSON: uma linha por evento, enquanto as etapa
 
 - **Por quê**: é a única opção que devolve, numa chamada simples, as avaliações públicas do Google Maps **com a resposta do dono**, que é o problema real do dono ("40 avaliações sem resposta"). Tem plano gratuito (250 buscas por mês) e aceita o mesmo `place_id` da API oficial.
 - **Alternativas**: a API do Google Business Profile é oficial e completa, mas exige que o dono faça login e que o Google aprove o acesso à API (semanas); fica como próximo passo quando houver login de dono. Outscraper é parecido e cobra por avaliação.
-- **Custo e limite**: lê as mais recentes primeiro, `SERPAPI_PAGES` páginas por relatório (padrão 3, cerca de 50 avaliações = 3 buscas). Com o cache de 24 h e o teto diário, cabe no plano gratuito para o uso do case.
+- **Custo e limite**: lê as mais recentes primeiro, `SERPAPI_PAGES` páginas por relatório (padrão 3, cerca de 50 avaliações = 3 buscas). Com o cache do dia e o teto diário, cabe no plano gratuito para o uso do case.
 - **Risco**: SerpApi lê páginas públicas do Google, o que fica fora dos termos de uso do Google Maps. Para um produto vendido, migrar para o Business Profile.
 
 ### Instagram: Apify
@@ -72,7 +72,7 @@ A rota `/api/report` responde em NDJSON: uma linha por evento, enquanto as etapa
 
 - Tabela `raiox_reports` no Supabase (`supabase/migrations/`): uma linha por rodada, com o relatório completo e um resumo (`Summary`) com as medidas que se comparam de um mês para o outro.
 - RLS ligado e **sem políticas**: só a chave `service_role`, usada no servidor, lê e escreve. A chave pública não acessa a tabela.
-- O mesmo restaurante em menos de 24 h devolve a rodada guardada (sem gastar fontes). Depois disso, uma nova rodada entra no histórico e a tela mostra "O que mudou desde DD/MM" (melhorou ou piorou).
+- O mesmo restaurante no mesmo dia (horário de Brasília) devolve a rodada guardada, sem gastar nenhuma API e sem contar no limite de relatórios. O raio-x fica no cache de execução da Vercel (`@vercel/functions`, compartilhado entre as instâncias, expira à meia-noite) e, com Supabase, também no banco. Antes ficava só na memória de cada instância, que quase nunca era a mesma entre duas visitas. No dia seguinte, uma nova rodada entra no histórico e a tela mostra "O que mudou desde DD/MM" (melhorou ou piorou).
 - Sem Supabase configurado, o app funciona igual, com cache em memória e sem histórico.
 
 ## Chaves e limite de gasto (teto de US$ 10)
@@ -83,7 +83,7 @@ A rota `/api/report` responde em NDJSON: uma linha por evento, enquanto as etapa
   2. **Chave do Google restrita** à Places API (New).
   3. **Limite de gasto mensal na Anthropic** (Console > Limits).
   4. **Planos gratuitos da SerpApi e do Apify**: ao esgotar, a fonte para e o relatório mostra "não medido"; não há cobrança sem cartão.
-  5. **No app**: 5 relatórios por IP por hora, teto diário (`REPORT_DAILY_LIMIT`, padrão 20) e cache de 24 h por restaurante.
+  5. **No app**: 5 relatórios por IP por hora, teto diário (`REPORT_DAILY_LIMIT`, padrão 20) e cache do dia por restaurante (abrir de novo não conta no limite).
 - *Atalho conhecido*: o limite por IP fica na memória de cada instância. As camadas 1, 3 e 4 garantem o teto.
 - **Custo estimado por relatório novo**: Claude (análise, textos prontos e 2 perguntas com até 3 pesquisas cada, US$ 10 por mil pesquisas) fica na casa de US$ 0,30 a 0,50. Google, SerpApi e Apify ficam nos planos gratuitos.
 
@@ -94,7 +94,7 @@ A rota `/api/report` responde em NDJSON: uma linha por evento, enquanto as etapa
 Parte do público é mais velha e não quer um painel cheio de números. Por isso o relatório abre como uma apresentação:
 
 - **Uma tela por assunto**: nota, cada uma das 3 ações, o que os clientes falam, respostas às avaliações, respostas prontas, busca por IA, vizinhos, Instagram, bio e post, evolução. Telas sem dado não aparecem.
-- **Carrossel em baralho**: o carrossel ocupa a altura da tela e é enquadrado inteiro (lista de assuntos, card e pontos). Os próximos 2 cards aparecem empilhados atrás; ao avançar, o card inteiro sai pela esquerda com leve rotação e o de trás sobe. Do último card, avançar volta ao primeiro. Setas grandes (64 px) ficam fixas dos lados, com o nome do card vizinho embaixo. Card com mais conteúdo rola por dentro, com um degradê na base avisando que continua. No celular, as setas ficam abaixo do card e dá para deslizar com o dedo. Setas do teclado e a lista de assuntos também navegam.
+- **Carrossel em baralho**: os próximos 2 cards aparecem empilhados atrás. Ao avançar, o card da frente desliza para o lado e entra por baixo do monte (vai para o fundo); ao voltar, o do fundo sai de baixo e vem para a frente. Do último card, avançar volta ao primeiro. Cada card mostra todo o conteúdo, sem rolagem interna: a altura acompanha o card da frente. Setas grandes (64 px) ficam presas no meio da tela (sticky) enquanto se lê um card comprido, com o nome do card vizinho embaixo. No celular, as setas ficam presas na base da tela e dá para deslizar com o dedo. Setas do teclado e a lista de assuntos também navegam.
 - **Letra maior** (19 a 21 px no texto, números de até 120 px) e botões de 56 px.
 - **Linguagem simples**: "Faz muita diferença" e "Rápido de fazer" no lugar de impacto e esforço; "Ponto mais forte" e "O que mais puxa a nota para baixo".
 - **Fonte em toda tela**: "De onde vem isso?" abre as evidências em palavras (dado, valor e origem), sem códigos.

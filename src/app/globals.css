@@ -43,7 +43,6 @@ html {
 }
 
 body {
-  overflow-x: clip; /* o card que sai pela lateral não cria rolagem para o lado */
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -106,6 +105,9 @@ p {
 
 main {
   flex: 1;
+  /* o card que sai pelo lado na animação não cria rolagem lateral. Fica no main e não no body:
+     no body o clip passa para a janela e vira "hidden", que deixa a página rolar para o lado por código */
+  overflow-x: clip;
 }
 
 /* Botões, como no site */
@@ -141,7 +143,8 @@ main {
     linear-gradient(195deg, #79abf6 0, #3a74dd 14%, #1d4fc2 28%, #163fa6 40%, #12224f 62%, #12224f 100%);
 }
 .hero-compact {
-  padding-bottom: 28px;
+  padding-top: 16px;
+  padding-bottom: 24px;
   background:
     var(--grain),
     linear-gradient(195deg, #3a74dd 0, #1d4fc2 30%, #163fa6 55%, #12224f 100%);
@@ -1201,12 +1204,6 @@ a.chip:hover {
   max-width: 1080px;
   font-size: 19px;
   line-height: 1.6;
-  /* altura da tela menos o recuo de rolagem (scroll-padding-top), para caber inteiro */
-  height: calc(100vh - 24px);
-  height: calc(100dvh - 24px);
-  min-height: 600px;
-  display: flex;
-  flex-direction: column;
 }
 .deck-nav {
   width: 100%; /* sem isso, a margem automática deixa a lista crescer além da tela */
@@ -1268,93 +1265,133 @@ a.chip:hover {
   flex-direction: column;
   gap: 22px;
 }
-/* Carrossel em baralho: o card da frente sai pelo lado e o de trás sobe */
+/* Carrossel em baralho: o card da frente vai para o fundo do monte e o de trás sobe */
 .deck-stage {
-  flex: 1;
-  min-height: 0;
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr) 96px;
   gap: 8px;
-  align-items: center;
   padding: 8px 0 16px;
 }
 .deck-pile {
   position: relative;
-  height: 100%;
+  padding: 0 24px 24px 0; /* espaço para os cards de trás aparecerem */
   touch-action: pan-y;
 }
+/* o card da frente fica no fluxo e define a altura: tudo visível, sem rolagem dentro do card */
 .deck-pile .deck-card {
+  --rest: none;
+  --rest-opacity: 1;
   position: absolute;
-  inset: 0 24px 24px 0; /* espaço para os cards de trás aparecerem */
+  inset: 0 24px 24px 0;
   box-shadow: var(--shadow-md);
-  transform-origin: 50% 100%;
   transition:
-    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.deck-pile .deck-card.pos-0 {
+  position: relative;
+  inset: auto;
+  z-index: 5;
 }
 .deck-card-inner {
-  height: 100%;
-  overflow-y: auto; /* card com mais conteúdo rola por dentro, sem cortar */
-  padding: 36px 44px 48px;
-  transition: opacity 0.3s var(--ease);
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
-}
-.deck-card.pos-0 {
-  z-index: 5;
-  transform: none;
-}
-/* degradê na base: avisa que o card continua para baixo quando o conteúdo é maior que a tela */
-.deck-card.pos-0::after {
-  content: "";
-  position: absolute;
-  left: 1px;
-  right: 1px;
-  bottom: 1px;
-  height: 36px;
-  border-radius: 0 0 var(--radius) var(--radius);
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #fff);
-  pointer-events: none;
+  padding: 36px 44px 40px;
+  transition: opacity 0.25s var(--ease);
 }
 .deck-card.pos-1 {
+  --rest: translate(12px, 12px) scale(0.985);
   z-index: 4;
-  transform: translate(12px, 12px) scale(0.985);
+  transform: var(--rest);
   box-shadow: var(--shadow-sm);
 }
-.deck-card.pos-2 {
-  z-index: 3;
-  transform: translate(24px, 24px) scale(0.97);
-  box-shadow: var(--shadow-sm);
-}
-.deck-card.pos-3,
+.deck-card.pos-2,
 .deck-card.pos-far {
-  z-index: 2;
-  transform: translate(24px, 24px) scale(0.97);
-  opacity: 0;
+  --rest: translate(24px, 24px) scale(0.97);
+  z-index: 3;
+  transform: var(--rest);
+  box-shadow: var(--shadow-sm);
 }
-.deck-card.pos-out {
-  z-index: 6;
-  transform: translateX(-118%) rotate(-7deg);
+.deck-card.pos-far {
+  --rest-opacity: 0;
+  z-index: 2;
   opacity: 0;
 }
 .deck-card:not(.pos-0) .deck-card-inner {
   opacity: 0; /* os cards de trás mostram só a borda, como num baralho */
 }
+/* Avançar: o card da frente desliza para o lado e entra por baixo do monte */
+.deck-card.to-back {
+  animation: deck-to-back 0.75s cubic-bezier(0.45, 0, 0.25, 1);
+}
+@keyframes deck-to-back {
+  0% {
+    transform: none;
+    opacity: 1;
+    z-index: 6;
+  }
+  45% {
+    transform: translate(-62%, -10px) rotate(-5deg);
+    opacity: 1;
+    z-index: 6;
+  }
+  55% {
+    z-index: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: var(--rest);
+    opacity: var(--rest-opacity);
+    z-index: 1;
+  }
+}
+/* Voltar: o card do fundo sai de baixo do monte e vem para a frente */
+.deck-card.from-back {
+  animation: deck-from-back 0.75s cubic-bezier(0.45, 0, 0.25, 1);
+}
+/* o texto acompanha o card na troca: some quando ele já está passando para trás e aparece quando chega na frente */
+.deck-card.to-back .deck-card-inner,
+.deck-card.to-under .deck-card-inner {
+  transition-delay: 0.3s;
+}
+.deck-card.from-back .deck-card-inner {
+  transition-delay: 0.3s;
+}
+@keyframes deck-from-back {
+  0% {
+    transform: translate(24px, 24px) scale(0.97);
+    z-index: 1;
+  }
+  45% {
+    transform: translate(-62%, -10px) rotate(-5deg);
+    z-index: 1;
+  }
+  55% {
+    z-index: 6;
+  }
+  100% {
+    transform: none;
+    z-index: 6;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .deck-pile .deck-card {
     transition: opacity 0.2s linear;
   }
-  .deck-card.pos-out {
-    transform: none;
+  .deck-card.to-back,
+  .deck-card.from-back {
+    animation: none;
   }
 }
+/* Setas presas no meio da tela enquanto o card passa por ela, mesmo com card comprido */
 .deck-arrow-wrap {
   position: relative;
+}
+.deck-arrow-sticky {
+  position: sticky;
+  top: calc(50vh - 32px);
   display: flex;
   justify-content: center;
-  align-self: center;
 }
 .deck-arrow {
   width: 64px;
@@ -1718,22 +1755,24 @@ a.chip:hover {
   .deck {
     font-size: 18px;
   }
-  .deck {
-    min-height: 560px;
-  }
   .deck-card-inner {
     padding: 24px 20px 28px;
+  }
+  .deck-pile {
+    padding: 0 12px 12px 0;
   }
   .deck-pile .deck-card {
     inset: 0 12px 12px 0;
   }
+  .deck-pile .deck-card.pos-0 {
+    inset: auto;
+  }
   .deck-card.pos-1 {
-    transform: translate(6px, 6px) scale(0.99);
+    --rest: translate(6px, 6px) scale(0.99);
   }
   .deck-card.pos-2,
-  .deck-card.pos-3,
   .deck-card.pos-far {
-    transform: translate(12px, 12px) scale(0.98);
+    --rest: translate(12px, 12px) scale(0.98);
   }
   .deck-pair,
   .deck-trio {
@@ -1748,12 +1787,25 @@ a.chip:hover {
   .bar-name {
     grid-column: 1 / -1;
   }
-  /* No celular: card na largura toda, setas embaixo dele; também dá para deslizar com o dedo */
+  /* No celular: card na largura toda, setas embaixo dele e presas na base da tela enquanto o card rola;
+     também dá para deslizar com o dedo */
   .deck-stage {
     grid-template-columns: 1fr 1fr;
-    grid-template-rows: minmax(0, 1fr) auto;
     gap: 8px 16px;
     padding-bottom: 4px;
+  }
+  .deck-arrow-wrap {
+    position: sticky;
+    bottom: 12px;
+    z-index: 10;
+  }
+  .deck-arrow-sticky {
+    position: static;
+    align-items: center;
+    gap: 10px;
+  }
+  .deck-arrow-next .deck-arrow-sticky {
+    flex-direction: row-reverse;
   }
   .deck-pile {
     grid-column: 1 / -1;
@@ -1769,14 +1821,6 @@ a.chip:hover {
     grid-column: 2;
     justify-self: end;
   }
-  .deck-arrow-wrap {
-    flex-direction: row;
-    align-items: center;
-    gap: 10px;
-  }
-  .deck-arrow-next {
-    flex-direction: row-reverse;
-  }
   .deck-arrow {
     width: 56px;
     height: 56px;
@@ -1787,6 +1831,11 @@ a.chip:hover {
     transform: none;
     width: auto;
     text-align: left;
+    /* fica legível quando a seta passa por cima do texto do card */
+    background: var(--card);
+    padding: 4px 10px;
+    border-radius: 999px;
+    box-shadow: var(--shadow-sm);
   }
   .deck-arrow-next .deck-arrow-label {
     text-align: right;

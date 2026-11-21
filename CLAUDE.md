@@ -23,3 +23,4 @@ Para qualquer mudança, abra a skill `raio-x-workflow` (`.claude/skills/raio-x-w
 - 2026-11-20: primeira versão publicada em https://raio-x-de-presenca-digital-de-resta.vercel.app, com a identidade do site do Remy.
 - 2026-11-20: avaliações completas, Instagram, busca por IA, vizinhos, coisas prontas, tela de espera e histórico. SerpApi, Apify e Supabase dependem das chaves na Vercel.
 - 2026-11-20: Instagram procurado sozinho (Google e site); se não achar, a apresentação pede o @ e completa só essa parte. Apresentação um assunto por tela para o público mais velho.
+- 2026-11-20: cache do dia no cache de execução da Vercel (mesmo restaurante no mesmo dia não gasta API nem conta no limite). Baralho: card da frente vai para o fundo do monte, sem rolagem interna, setas sticky.

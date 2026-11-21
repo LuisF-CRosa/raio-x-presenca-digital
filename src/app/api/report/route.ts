@@ -13,9 +13,9 @@ export async function POST(req: Request) {
   if (!/^[A-Za-z0-9_-]{10,300}$/.test(placeId)) {
     return Response.json({ error: "Escolha um restaurante da lista." }, { status: 400 });
   }
-  if (!allow(`report:${clientIp(req)}`, 5, 3_600_000) || !allow("report:all", DAILY, 86_400_000)) {
-    return Response.json({ error: "Limite de relatórios atingido. Tente de novo mais tarde." }, { status: 429 });
-  }
+  const ip = clientIp(req);
+  // Limite por IP e teto diário: só contam quando o relatório precisa ser gerado (não vale para o cache de hoje).
+  const allowed = () => allow(`report:${ip}`, 5, 3_600_000) && allow("report:all", DAILY, 86_400_000);
 
   // Uma linha JSON por evento: a tela de espera mostra o agente trabalhando em tempo real.
   const enc = new TextEncoder();
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     async start(controller) {
       const emit = (e: ProgressEvent) => controller.enqueue(enc.encode(JSON.stringify(e) + "\n"));
       try {
-        await runReport(placeId, instagram, emit);
+        await runReport(placeId, instagram, emit, allowed);
       } catch (e) {
         console.error("report", e);
         emit({ type: "error", message: "Não foi possível montar o relatório agora. Tente de novo em alguns minutos." });
