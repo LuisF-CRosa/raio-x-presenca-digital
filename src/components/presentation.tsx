@@ -142,10 +142,9 @@ type Props = {
   history: HistoryEntry[];
   historyEnabled: boolean;
   onInstagram: (handle: string) => void;
-  onFull: () => void;
 };
 
-export function Presentation({ report, history, historyEnabled, onInstagram, onFull }: Props) {
+export function Presentation({ report, history, historyEnabled, onInstagram }: Props) {
   const { place, score, evidence, reviews, analysis, fullReviews, instagram, aiSearch, neighbors, kit } = report;
   const allReviews = [...reviews, ...fullReviews.items];
   const byId = new Map<string, Evidence>([...evidence, ...allReviews].map((e) => [e.id, e]));
@@ -632,14 +631,7 @@ export function Presentation({ report, history, historyEnabled, onInstagram, onF
                   <p className="deck-step num">
                     {n + 1} de {N}
                   </p>
-                  <div className="deck-body">
-                    {s.body}
-                    {n === N - 1 && (
-                      <button type="button" className="btn-big btn-solid deck-end" onClick={onFull}>
-                        Ver relatório completo
-                      </button>
-                    )}
-                  </div>
+                  <div className="deck-body">{s.body}</div>
                 </div>
               </div>
             );
@@ -653,12 +645,6 @@ export function Presentation({ report, history, historyEnabled, onInstagram, onF
           <button key={s.id} type="button" className={n === i ? "deck-dot current" : "deck-dot"} aria-label={`Card ${n + 1}: ${s.nav}`} aria-current={n === i ? "true" : undefined} onClick={() => go(n)} />
         ))}
       </div>
-
-      <p className="deck-full">
-        <button type="button" className="linklike" onClick={onFull}>
-          Prefere ver tudo de uma vez? Abrir o relatório completo
-        </button>
-      </p>
     </section>
   );
 }

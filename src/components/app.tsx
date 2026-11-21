@@ -5,14 +5,13 @@ import { useRef, useState } from "react";
 import type { HistoryEntry, ProgressEvent, Report, StepId } from "@/lib/types";
 import { Presentation } from "./presentation";
 import { Progress, type StepState } from "./progress";
-import { ReportView } from "./report-view";
 import { Search, type Suggestion } from "./search";
 
 type State =
   | { kind: "idle" }
   | { kind: "loading"; name: string; steps: Partial<Record<StepId, StepState>> }
   | { kind: "error"; message: string }
-  | { kind: "done"; report: Report; history: HistoryEntry[]; historyEnabled: boolean; cached: boolean; full: boolean };
+  | { kind: "done"; report: Report; history: HistoryEntry[]; historyEnabled: boolean; cached: boolean };
 
 // Sublinhado à mão, o mesmo traço do site do Remy.
 function Underline() {
@@ -72,7 +71,7 @@ export function App() {
           if (e.type === "step") {
             setState((st) => (st.kind === "loading" ? { ...st, steps: { ...st.steps, [e.step]: { status: e.status, detail: e.detail } } } : st));
           } else if (e.type === "done") {
-            setState({ kind: "done", report: e.report, history: e.history, historyEnabled: e.historyEnabled, cached: e.cached, full: false });
+            setState({ kind: "done", report: e.report, history: e.history, historyEnabled: e.historyEnabled, cached: e.cached });
             return;
           } else {
             throw new Error(e.message);
@@ -157,34 +156,14 @@ export function App() {
           </ol>
         )}
 
-        {state.kind === "done" &&
-          (state.full ? (
-            <>
-              <p className="back">
-                <button type="button" className="btn-big btn-outline" onClick={() => setState({ ...state, full: false })}>
-                  Voltar à apresentação
-                </button>
-              </p>
-              <ReportView
-                report={state.report}
-                history={state.history}
-                historyEnabled={state.historyEnabled}
-                cached={state.cached}
-                onInstagram={(h) => current && pick(current, h)}
-              />
-            </>
-          ) : (
-            <Presentation
-              report={state.report}
-              history={state.history}
-              historyEnabled={state.historyEnabled}
-              onInstagram={(h) => current && pick(current, h)}
-              onFull={() => {
-                setState({ ...state, full: true });
-                window.scrollTo({ top: 0 });
-              }}
-            />
-          ))}
+        {state.kind === "done" && (
+          <Presentation
+            report={state.report}
+            history={state.history}
+            historyEnabled={state.historyEnabled}
+            onInstagram={(h) => current && pick(current, h)}
+          />
+        )}
         </div>
       </main>
 

@@ -104,7 +104,9 @@ p {
 }
 
 main {
-  flex: 1;
+  /* cresce com o conteúdo e nunca encolhe: com o overflow-x: clip, um item flexível pode ficar menor
+     que o conteúdo, e aí o rodapé subia por cima do card */
+  flex: 1 0 auto;
   /* o card que sai pelo lado na animação não cria rolagem lateral. Fica no main e não no body:
      no body o clip passa para a janela e vira "hidden", que deixa a página rolar para o lado por código */
   overflow-x: clip;
@@ -1324,6 +1326,10 @@ a.chip:hover {
   --rest-opacity: 0;
   z-index: 2;
   opacity: 0;
+}
+/* os cards de trás têm o tamanho do da frente; o conteúdo deles (invisível) não pode esticar a página */
+.deck-pile .deck-card:not(.pos-0) {
+  overflow: hidden;
 }
 .deck-card:not(.pos-0) .deck-card-inner {
   opacity: 0; /* os cards de trás mostram só a borda, como num baralho */

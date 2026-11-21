@@ -16,7 +16,7 @@ Para qualquer mudança, abra a skill `raio-x-workflow` (`.claude/skills/raio-x-w
 - `src/lib/report.ts`: orquestra as etapas, emite o progresso e guarda no histórico.
 - `src/lib/db.ts` + `supabase/migrations/`: histórico no Supabase (opcional).
 - `src/app/api/report/route.ts`: responde em NDJSON (um evento por linha) para a tela de espera.
-- `src/components/`: busca, tela de espera (`progress.tsx`), apresentação um assunto por tela (`presentation.tsx`, a vista padrão) e relatório completo (`report-view.tsx`).
+- `src/components/`: busca, tela de espera (`progress.tsx`), apresentação em cards (`presentation.tsx`) e gráfico de barras (`bar-chart.tsx`).
 
 ## Estado atual
 

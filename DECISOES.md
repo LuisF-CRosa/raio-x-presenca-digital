@@ -100,7 +100,7 @@ Parte do público é mais velha e não quer um painel cheio de números. Por iss
 - **Letra maior** (19 a 21 px no texto, números de até 120 px) e botões de 56 px.
 - **Linguagem simples**: "Faz muita diferença" e "Rápido de fazer" no lugar de impacto e esforço; "Ponto mais forte" e "O que mais puxa a nota para baixo".
 - **Fonte em toda tela**: "De onde vem isso?" abre as evidências em palavras (dado, valor e origem), sem códigos.
-- O **relatório completo** continua a um clique, para quem quer ver tudo de uma vez.
+- O relatório completo (tudo numa página) foi retirado: a apresentação em cards já reúne tudo, agrupado por assunto, e manter duas vistas dobrava o trabalho a cada mudança.
 
 ### Visual
 
