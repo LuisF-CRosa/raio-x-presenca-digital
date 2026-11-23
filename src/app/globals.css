@@ -1959,10 +1959,8 @@ main {
   gap: 16px;
 }
 /* Navegar entre as respostas prontas: anterior, contador e próxima */
+/* fica colada nos botões da sugestão, sem linha: é a resposta que passa, não o card */
 .reply-nav {
-  margin-top: 8px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
@@ -2022,14 +2020,30 @@ main {
     animation: none;
   }
 }
-@media (max-width: 380px) {
-  .reply-step span {
-    display: none; /* no iPhone SE ficam só as setas; o nome está no aria-label */
+.reply-step .short {
+  display: none;
+}
+/* tela estreita: nome curto ("Anterior", "Próxima"); o nome completo continua no aria-label */
+@media (max-width: 560px) {
+  .reply-step .long {
+    display: none;
+  }
+  .reply-step .short {
+    display: inline;
+  }
+  .reply-nav {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 8px;
+  }
+  .reply-count {
+    white-space: nowrap;
+    font-size: 14px;
   }
   .reply-step {
-    width: 48px;
-    padding: 0;
+    width: 100%;
     justify-content: center;
+    padding: 0 8px;
+    gap: 4px;
   }
 }
 .reply-quote {
