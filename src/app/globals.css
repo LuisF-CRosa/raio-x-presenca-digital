@@ -1962,12 +1962,12 @@ main {
 /* fica colada nos botões da sugestão, sem linha: é a resposta que passa, não o card */
 .reply-nav {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto auto 1fr; /* anterior e próxima juntos; o contador no canto */
   align-items: center;
   gap: 12px;
 }
 .reply-count {
-  text-align: center;
+  text-align: right;
   font-size: 15px;
   color: var(--ink-2);
 }
@@ -2032,7 +2032,7 @@ main {
     display: inline;
   }
   .reply-nav {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
     gap: 8px;
   }
   .reply-count {

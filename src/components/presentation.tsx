@@ -120,9 +120,6 @@ function Replies({ items, reviews, mapsUrl }: { items: Report["kit"]["respostas"
             <span className="long">Resposta anterior</span>
             <span className="short">Anterior</span>
           </button>
-          <p className="reply-count num">
-            {nav.i + 1} de {n}
-          </p>
           <button type="button" className="btn-big btn-outline reply-step" onClick={() => go("next")} aria-label="Próxima resposta">
             <span className="long">Próxima resposta</span>
             <span className="short">Próxima</span>
@@ -130,6 +127,9 @@ function Replies({ items, reviews, mapsUrl }: { items: Report["kit"]["respostas"
               <path d="M9 5l7 7-7 7" />
             </svg>
           </button>
+          <p className="reply-count num">
+            {nav.i + 1} de {n}
+          </p>
         </div>
       )}
       <p className="muted">Copie a resposta, abra a avaliação e cole no campo “Responder”. Para responder, entre com a conta Google do restaurante.</p>
