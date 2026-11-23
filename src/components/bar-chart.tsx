@@ -2,6 +2,7 @@ import type { Timeline } from "@/lib/metrics";
 
 // Gráfico de barras simples (HTML, sem biblioteca): uma barra por semana ou mês, com o número em cima
 // para ler sem precisar passar o mouse. Com `part`, a barra se divide em duas partes (ex.: respondidas e sem resposta).
+// Sem `part`, só o período atual leva a cor de destaque; os anteriores ficam neutros.
 
 type Props = {
   data: Timeline;
@@ -17,7 +18,7 @@ export function BarChart({ data, noun, split, caption }: Props) {
   const tip = (b: Timeline["buckets"][number]) =>
     `${b.title}: ${b.total} ${noun}${split ? ` (${b.part} ${split.part}, ${b.total - b.part} ${split.rest})` : ""}`;
   return (
-    <figure className="chart">
+    <figure className={split ? "chart" : "chart chart-plain"}>
       {split && (
         <ul className="chart-legend">
           <li>

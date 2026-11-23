@@ -341,7 +341,7 @@ export function Presentation({ report, history, historyEnabled, onInstagram }: P
             {hits === aiSearch.questions.length ? "Sim, em todas as perguntas." : hits ? `Em ${hits} de ${aiSearch.questions.length} perguntas.` : "Não apareceu."}
           </p>
           <p className="deck-lead">
-            O raio-x perguntou a uma IA, como faria um cliente: <em>“{q.question}”</em>
+            O raio-x perguntou a uma IA, como faria um cliente: “{q.question}”
           </p>
           {q.places.length > 0 && (
             <div className="deck-box">

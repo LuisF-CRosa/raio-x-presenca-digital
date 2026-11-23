@@ -1295,7 +1295,7 @@ main {
   display: flex;
   flex-wrap: wrap; /* no computador, todos os assuntos à vista */
   gap: 8px;
-  padding-bottom: 6px;
+  padding-bottom: 8px;
 }
 /* No celular também: todos os assuntos à vista, quebrando em linhas (sem rolar para o lado) */
 @media (max-width: 720px) {
@@ -1307,14 +1307,14 @@ main {
   .deck-nav ol {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    gap: 8px;
     padding-bottom: 0;
   }
   .deck-chip {
     width: 100%;
     text-align: left;
     font-size: 14px;
-    padding: 6px 12px;
+    padding: 8px 12px;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -1324,7 +1324,7 @@ main {
   font: inherit;
   font-size: 15px;
   font-weight: 600;
-  padding: 8px 14px;
+  padding: 8px 16px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--card);
@@ -1361,7 +1361,7 @@ main {
 .deck-body {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 24px;
 }
 /* Carrossel em baralho: o card da frente vai para o fundo do monte e o de trás sobe */
 .deck-stage {
@@ -1610,7 +1610,7 @@ main {
 .deck-score {
   display: flex;
   align-items: baseline;
-  gap: 14px;
+  gap: 16px;
 }
 .deck-score .num {
   font-size: clamp(80px, 12vw, 120px);
@@ -1636,7 +1636,7 @@ main {
 .deck-box {
   background: var(--paper);
   border-radius: var(--radius);
-  padding: 20px 22px;
+  padding: 20px 24px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1651,7 +1651,7 @@ main {
 }
 .deck-big {
   font-size: 26px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.2;
 }
 .sr-only {
@@ -1666,7 +1666,7 @@ main {
 .deck-section {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   padding-top: 24px;
   border-top: 1px solid var(--line);
 }
@@ -1674,7 +1674,7 @@ main {
 .deck-card .deck-subtitle {
   margin: 0;
   font-size: 23px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.25;
 }
 /* Plano de ação: as 3 ações numeradas, uma embaixo da outra */
@@ -1686,10 +1686,10 @@ main {
 .action {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr);
-  gap: 18px;
+  gap: 16px;
   background: var(--paper);
   border-radius: var(--radius);
-  padding: 22px 24px;
+  padding: 24px 24px;
 }
 .action:first-child {
   background: var(--royal-tint);
@@ -1708,12 +1708,12 @@ main {
 .action-body {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 .deck-card .action-title {
   margin: 0;
   font-size: 24px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
 }
 .action-tags {
@@ -1724,7 +1724,7 @@ main {
 .tag-soft {
   font-size: 16px;
   font-weight: 700;
-  padding: 6px 12px;
+  padding: 8px 12px;
   border-radius: 999px;
   background: var(--card);
   border: 1px solid var(--line);
@@ -1769,6 +1769,12 @@ main {
 .chart-seg-part {
   background: #3359cc;
 }
+.chart-plain .chart-seg-part {
+  background: var(--line-strong);
+}
+.chart-plain .chart-col:last-child .chart-seg-part {
+  background: #3359cc;
+}
 .chart-key-rest,
 .chart-seg-rest {
   background: #c9a63a;
@@ -1776,7 +1782,7 @@ main {
 .chart-plot {
   display: flex;
   align-items: stretch;
-  gap: 6px;
+  gap: 8px;
   height: 220px;
   padding-top: 8px;
   border-bottom: 1px solid var(--line-strong);
@@ -1788,9 +1794,9 @@ main {
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   position: relative;
-  padding-bottom: 30px; /* espaço do rótulo embaixo do eixo */
+  padding-bottom: 32px; /* espaço do rótulo embaixo do eixo */
 }
 /* a trilha guarda espaço em cima para o número, e a barra cresce dentro dela */
 .chart-track {
@@ -1801,7 +1807,7 @@ main {
   flex-direction: column;
   justify-content: flex-end;
   align-items: center;
-  padding-top: 26px;
+  padding-top: 28px;
 }
 .chart-bar {
   position: relative;
@@ -1848,9 +1854,13 @@ main {
   font-size: 15px;
   color: var(--ink-2);
 }
+.deck-box .ready-text,
+.deck-box .reply-quote {
+  border-radius: var(--radius-sm);
+}
 .deck-why {
   font-size: 19px;
-  padding-top: 18px;
+  padding-top: 16px;
   border-top: 1px solid var(--line);
 }
 .deck-list {
@@ -1864,7 +1874,7 @@ main {
 }
 .deck-answer {
   font-size: clamp(30px, 4vw, 42px);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.15;
 }
 .deck-answer-ok {
@@ -1876,12 +1886,12 @@ main {
 .bars {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 .bars li {
   display: grid;
   grid-template-columns: minmax(140px, 260px) 1fr 48px;
-  gap: 14px;
+  gap: 16px;
   align-items: center;
 }
 .bar-name {
@@ -1889,7 +1899,7 @@ main {
   overflow-wrap: anywhere;
 }
 .bar-self .bar-name {
-  font-weight: 800;
+  font-weight: 600;
   color: var(--royal);
 }
 .bar-track {
@@ -1920,7 +1930,7 @@ main {
   grid-template-columns: 1fr auto auto;
   gap: 16px;
   align-items: center;
-  padding: 14px 0;
+  padding: 16px 0;
   border-top: 1px solid var(--line);
 }
 .deck-changes li:first-child {
@@ -1932,7 +1942,7 @@ main {
 .deck-change-tag {
   font-size: 15px;
   font-weight: 700;
-  padding: 6px 12px;
+  padding: 8px 12px;
   border-radius: 999px;
 }
 .up .deck-change-tag {
@@ -1951,7 +1961,7 @@ main {
 .reply-quote {
   border-radius: var(--radius);
   background: var(--paper);
-  padding: 18px 22px;
+  padding: 16px 24px;
 }
 .reply-quote footer {
   margin-top: 8px;
@@ -1968,7 +1978,7 @@ main {
   line-height: 1.6;
   background: var(--royal-tint);
   border-radius: var(--radius);
-  padding: 18px 22px;
+  padding: 16px 24px;
   white-space: pre-line;
 }
 .deck-row {
@@ -1980,7 +1990,7 @@ main {
 .deck-input {
   flex: 1 1 260px;
   height: 56px;
-  padding: 0 18px;
+  padding: 0 16px;
   font: inherit;
   font-size: 19px;
   color: var(--ink);
@@ -1996,7 +2006,7 @@ main {
 .ig-ask {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 .btn-big {
   min-height: 56px;
@@ -2218,7 +2228,7 @@ a.btn-big {
     padding: 16px;
   }
   .deck-section .ready-text {
-    padding: 14px 16px;
+    padding: 16px 16px;
     font-size: 18px;
   }
   .deck-card .deck-subtitle {
@@ -2229,7 +2239,7 @@ a.btn-big {
   }
 
   .chart-plot {
-    gap: 3px;
+    gap: 4px;
     height: 200px;
   }
   .chart-value {
@@ -2281,6 +2291,6 @@ a.btn-big {
     padding: 16px;
   }
   .action {
-    padding: 14px;
+    padding: 16px;
   }
 }
