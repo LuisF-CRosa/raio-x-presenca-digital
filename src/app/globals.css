@@ -1971,16 +1971,19 @@ main {
   font-size: 15px;
   color: var(--ink-2);
 }
-.reply-step {
+/* menores que "Copiar" e "Abrir" (56px, 18px): passar a sugestão é secundário; 44px ainda é confortável para o dedo */
+.btn-big.reply-step {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 16px;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 16px;
 }
 .reply-step svg {
   flex-shrink: 0; /* sem isso, no botão estreito do celular a seta encolhe até sumir */
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2.4;
@@ -2039,7 +2042,7 @@ main {
     white-space: nowrap;
     font-size: 14px;
   }
-  .reply-step {
+  .btn-big.reply-step {
     width: 100%;
     justify-content: center;
     padding: 0 8px;
