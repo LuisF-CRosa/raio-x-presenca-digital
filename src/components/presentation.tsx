@@ -70,38 +70,61 @@ function CopyButton({ text, label = "Copiar texto" }: { text: string; label?: st
 }
 
 function Replies({ items, reviews, mapsUrl }: { items: Report["kit"]["respostas"]; reviews: Map<string, Review>; mapsUrl?: string }) {
-  const [i, setI] = useState(0);
-  const r = items[i];
+  // dir: para que lado a pessoa foi, para a sugestão entrar deslizando do lado certo
+  const [nav, setNav] = useState<{ i: number; dir: "next" | "prev" | null }>({ i: 0, dir: null });
+  const top = useRef<HTMLDivElement>(null);
+  const n = items.length;
+  const r = items[nav.i];
   const rev = reviews.get(r.avaliacao);
+
+  const go = (dir: "next" | "prev") => {
+    setNav({ i: (nav.i + (dir === "next" ? 1 : -1) + n) % n, dir });
+    // avaliação comprida: se a pessoa rolou para baixo, volta ao começo da nova sugestão
+    const el = top.current;
+    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   return (
-    <div className="reply">
-      {items.length > 1 && (
-        <p className="deck-kicker">
-          Resposta {i + 1} de {items.length}
-        </p>
-      )}
-      {rev && (
-        <blockquote className="reply-quote">
-          <p>“{rev.text}”</p>
-          <footer>
-            {rev.author} · {rev.rating} de 5 estrelas
-          </footer>
-        </blockquote>
-      )}
-      <p className="reply-label">Sugestão de resposta</p>
-      <p className="ready-text">{r.texto}</p>
-      <div className="deck-row">
-        <CopyButton text={r.texto} label="1. Copiar resposta" />
-        {(rev?.url ?? mapsUrl) && (
-          <a className="btn-big btn-solid" href={rev?.url ?? mapsUrl} target="_blank" rel="noopener noreferrer">
-            2. Abrir a avaliação no Google
-          </a>
-        )}
-        {items.length > 1 && (
-          <button type="button" className="btn-big btn-outline" onClick={() => setI((i + 1) % items.length)}>
-            Ver a próxima resposta
+    <div className="reply" ref={top}>
+      {n > 1 && (
+        <div className="reply-nav">
+          <button type="button" className="btn-big btn-outline reply-step" onClick={() => go("prev")} aria-label="Resposta anterior">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M15 5l-7 7 7 7" />
+            </svg>
+            <span>Anterior</span>
           </button>
+          <p className="reply-count num" aria-live="polite">
+            Resposta {nav.i + 1} de {n}
+          </p>
+          <button type="button" className="btn-big btn-outline reply-step" onClick={() => go("next")} aria-label="Próxima resposta">
+            <span>Próxima</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+      )}
+      {/* a chave troca a cada sugestão: o bloco entra deslizando e o botão "Copiado" volta ao normal */}
+      <div key={nav.i} className={nav.dir ? `reply-body reply-from-${nav.dir}` : "reply-body"}>
+        {rev && (
+          <blockquote className="reply-quote">
+            <p>“{rev.text}”</p>
+            <footer>
+              {rev.author} · {rev.rating} de 5 estrelas
+            </footer>
+          </blockquote>
         )}
+        <p className="reply-label">Sugestão de resposta</p>
+        <p className="ready-text">{r.texto}</p>
+        <div className="deck-row">
+          <CopyButton text={r.texto} label="1. Copiar resposta" />
+          {(rev?.url ?? mapsUrl) && (
+            <a className="btn-big btn-solid" href={rev?.url ?? mapsUrl} target="_blank" rel="noopener noreferrer">
+              2. Abrir a avaliação no Google
+            </a>
+          )}
+        </div>
       </div>
       <p className="muted">Copie a resposta, abra a avaliação e cole no campo “Responder”. Para responder, entre com a conta Google do restaurante.</p>
     </div>

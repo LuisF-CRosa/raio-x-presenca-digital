@@ -1958,6 +1958,74 @@ main {
   flex-direction: column;
   gap: 16px;
 }
+/* Navegar entre as respostas prontas: anterior, contador e próxima */
+.reply-nav {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+}
+.reply-count {
+  text-align: center;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.reply-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+}
+.reply-step svg {
+  flex-shrink: 0; /* sem isso, no botão estreito do celular a seta encolhe até sumir */
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.reply-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* a nova sugestão entra deslizando do lado para onde a pessoa foi */
+.reply-from-next {
+  animation: reply-in-right 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reply-from-prev {
+  animation: reply-in-left 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes reply-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+@keyframes reply-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reply-from-next,
+  .reply-from-prev {
+    animation: none;
+  }
+}
+@media (max-width: 380px) {
+  .reply-step span {
+    display: none; /* no iPhone SE ficam só as setas; o nome está no aria-label */
+  }
+  .reply-step {
+    width: 48px;
+    padding: 0;
+    justify-content: center;
+  }
+}
 .reply-quote {
   border-radius: var(--radius);
   background: var(--paper);
