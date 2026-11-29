@@ -4,7 +4,8 @@ import type { HistoryEntry, Report, Summary } from "./types";
 // Histórico no Supabase pela API REST (PostgREST), com a chave de serviço só no servidor.
 // Sem SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY o app funciona igual, só sem histórico.
 
-const url = process.env.SUPABASE_URL;
+// Aceita a URL do projeto com ou sem "/rest/v1" no fim (o painel do Supabase mostra as duas formas).
+const url = process.env.SUPABASE_URL?.trim().replace(/\/+$/, "").replace(/\/rest\/v1$/, "");
 const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 export const historyEnabled = Boolean(url && key);
 

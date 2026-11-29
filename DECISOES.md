@@ -108,3 +108,54 @@ Parte do público é mais velha e não quer um painel cheio de números. Por iss
 - Desenhada primeiro para computador e revisada em 390 px.
 - A ordem segue a pergunta do dono: nota e plano (como estou e o que fazer), histórico (melhorei?), coisas prontas (já faço agora), depois o detalhe de cada fonte.
 - Cada afirmação mostra chips de fonte que levam à evidência na própria página (abrindo a lista recolhida quando preciso).
+
+## Testes nos 5 restaurantes do case
+
+Rodados no site publicado em 29/11/2026, com todas as fontes ligadas. "Respondidas" conta as 50 avaliações mais recentes lidas pela SerpApi. Instagram com 12 posts quer dizer "12 ou mais": a Apify devolve no máximo 12.
+
+| Restaurante | Nota | Google | Respondidas | Instagram (posts em 30 dias) | Busca por IA | Tempo |
+| --- | --- | --- | --- | --- | --- | --- |
+| Fabrique Pão e Café | 71 | 4,5 · 4.822 avaliações | 2 de 50 | @fabriquepaes · 4 | 0 de 2 | cache do dia (1) |
+| Tantin Bar | 76 | 4,8 · 4.847 avaliações | 1 de 50 | @tantinbar · 12 | 0 de 2 | cache do dia (1) |
+| Pinguina Sorveteria | 80 | 4,7 · 454 avaliações | 1 de 50 | não achado (2) | 2 de 2 | 36,8 s |
+| Flakes | 74 | 4,6 · 3.969 avaliações | 0 de 50 | @flakesbrazil · 12 | 0 de 2 | 43,8 s |
+| Padaria União | 86 | 4,7 · 1.336 avaliações | 16 de 50 | @padariauniaoaju · 12 | 2 de 2 | 29,9 s |
+
+(1) Já tinham sido rodados no mesmo dia, então voltaram do cache em menos de 1 s.
+(2) Não há Instagram no perfil do Google nem no site. A dimensão sai da média e a apresentação pede o @.
+
+Os 5 saíram com as 7 dimensões (6 na Pinguina), temas de elogio e de reclamação, 3 ações e 3 vizinhos. Os 5 têm a mesma primeira ação: responder às avaliações, começando pelas negativas. Faz sentido, porque o melhor deles responde 16 de 50.
+
+O que os testes mostraram:
+
+- **Histórico não salvava.** Todas as rodadas terminaram com "0 rodadas no histórico". A causa provável era o `SUPABASE_URL` cadastrado com `/rest/v1/` no fim, que o código completava de novo. Agora `db.ts` aceita a URL com ou sem esse final.
+- **A barreira contra número inventado cortou respostas prontas.** Em 3 dos 5, uma resposta foi descartada por "número sem fonte". Os números parecem um telefone, que a IA escreveu na resposta sem que ele estivesse entre as fontes daquela avaliação. A barreira funcionou como deveria, mas a avaliação ficou sem resposta pronta. Correção prevista: incluir o telefone do perfil como fonte das respostas.
+
+## Tempo e custo de um relatório
+
+- **Relatório novo: 30 a 44 s** nos 3 medidos. Perfil e vizinhos levam menos de 1 s e as avaliações completas cerca de 3 s. Instagram (Apify) e busca por IA correm em paralelo e terminam entre 13 e 25 s; o Instagram é o que mais varia (7 s na Padaria União, 24 s no Flakes). Depois, a análise e os textos prontos (Claude) rodam em paralelo e levam de 17 a 19 s.
+- **Mesmo restaurante no mesmo dia: menos de 1 s**, sem gastar API.
+- **Custo**: estimado em US$ 0,30 a 0,50 por relatório novo, quase todo da Claude (ver "Chaves e limite de gasto"). Google, SerpApi e Apify ficam nos planos gratuitos. A estimativa não foi medida chamada a chamada; o consumo real aparece no Console da Anthropic.
+
+## O que ficou de fora e por quê
+
+- **API do Google Business Profile.** É oficial e traz todas as avaliações e as respostas, mas exige login do dono e aprovação do Google. No lugar, a SerpApi.
+- **API oficial do Instagram.** Exige que o dono conecte a conta. No lugar, o Apify lendo o perfil público.
+- **Conferir se o horário está certo.** A API só diz se o horário existe, não se está correto. O relatório declara esse limite.
+- **Várias IAs na busca por IA.** São 2 perguntas a uma IA (Claude com pesquisa na web), para caber no orçamento. A tela diz que é uma amostra.
+- **Limite de uso global.** O limite por IP fica na memória de cada instância. O teto de gasto é garantido pelas cotas do Google, pelo limite da Anthropic e pelos planos gratuitos.
+- **Login de dono e conta.** Não era preciso para o case.
+- **Relatório completo numa página só.** Ficou só a apresentação em cards, para não manter duas vistas.
+
+## Próximas duas semanas
+
+**Semana 1: deixar o que existe confiável**
+- Corrigir as respostas prontas que a barreira corta (telefone como fonte) e confirmar o histórico com uma rodada mensal de verdade.
+- Gravar no relatório o consumo de tokens e de pesquisas de cada chamada, para trocar a estimativa de custo por um número medido.
+- Trocar o limite por IP em memória por um contador compartilhado (Upstash ou Vercel KV).
+- Rodar com 20 a 30 restaurantes de clientes do Remy e conferir com os donos se as 3 ações fazem sentido.
+
+**Semana 2: ligar ao que o Remy já faz**
+- Login do dono pelo Google Business Profile: responder às avaliações e corrigir o horário de dentro do relatório, sem copiar e colar.
+- Rodada automática todo mês, com aviso no WhatsApp do que melhorou ou piorou.
+- Busca por IA com mais perguntas e mais de uma IA.
