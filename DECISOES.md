@@ -128,7 +128,7 @@ Os 5 saíram com as 7 dimensões (6 na Pinguina), temas de elogio e de reclamaç
 
 O que os testes mostraram:
 
-- **Histórico não salvava.** Todas as rodadas terminaram com "0 rodadas no histórico". A causa provável era o `SUPABASE_URL` cadastrado com `/rest/v1/` no fim, que o código completava de novo. Agora `db.ts` aceita a URL com ou sem esse final.
+- **O histórico não salva.** Todas as rodadas terminam com "0 rodadas no histórico". O `db.ts` passou a aceitar o `SUPABASE_URL` com ou sem `/rest/v1` no fim, mas uma rodada depois da correção continuou com 0, então a causa é outra (tabela, chave ou permissão). O erro aparece no log da Vercel como `save`. Até ser resolvido, o bônus de histórico conta como não entregue: o relatório funciona e a tela não mostra a comparação.
 - **A barreira contra número inventado cortou respostas prontas.** Em 3 dos 5, uma resposta foi descartada por "número sem fonte". Os números parecem um telefone, que a IA escreveu na resposta sem que ele estivesse entre as fontes daquela avaliação. A barreira funcionou como deveria, mas a avaliação ficou sem resposta pronta. Correção prevista: incluir o telefone do perfil como fonte das respostas.
 
 ## Tempo e custo de um relatório
