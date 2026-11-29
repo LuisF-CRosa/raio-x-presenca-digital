@@ -25,3 +25,4 @@ Para qualquer mudança, abra a skill `raio-x-workflow` (`.claude/skills/raio-x-w
 - 2026-11-20: Instagram procurado sozinho (Google e site); se não achar, a apresentação pede o @ e completa só essa parte. Apresentação um assunto por tela para o público mais velho.
 - 2026-11-20: cache do dia no cache de execução da Vercel (mesmo restaurante no mesmo dia não gasta API nem conta no limite). Baralho: card da frente vai para o fundo do monte, sem rolagem interna, setas sticky.
 - 2026-11-20: busca aceita qualquer comércio de comida; logo volta ao início; 8 cards (ações, avaliações e Instagram agrupados) com gráficos de avaliações e posts por período.
+- 2026-11-29: Testes nos 5 restaurantes do case em `DECISOES.md`; `db.ts` aceita `SUPABASE_URL` com ou sem `/rest/v1`.
