@@ -128,7 +128,7 @@ Os 5 saíram com as 7 dimensões (6 na Pinguina), temas de elogio e de reclamaç
 
 O que os testes mostraram:
 
-- **Histórico não salvava.** Todas as rodadas terminaram com "0 rodadas no histórico". A causa provável era o `SUPABASE_URL` cadastrado com `/rest/v1/` no fim, que o código completava de novo. Agora `db.ts` aceita a URL com ou sem esse final.
+- **Histórico não salvava.** Todas as rodadas terminavam com "0 rodadas no histórico". O log da Vercel mostrou `ENOTFOUND` no endereço do Supabase: o projeto gratuito tinha sido pausado por falta de uso. Depois de reativado, uma rodada nova salvou ("1 rodada no histórico"). Ficou também mais tolerante o `db.ts`, que aceita o `SUPABASE_URL` com ou sem `/rest/v1` no fim. Para um produto de verdade, o plano pago do Supabase evita a pausa.
 - **A barreira contra número inventado cortou respostas prontas.** Em 3 dos 5, uma resposta foi descartada por "número sem fonte". Os números parecem um telefone, que a IA escreveu na resposta sem que ele estivesse entre as fontes daquela avaliação. A barreira funcionou como deveria, mas a avaliação ficou sem resposta pronta. Correção prevista: incluir o telefone do perfil como fonte das respostas.
 
 ## Tempo e custo de um relatório
