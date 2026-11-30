@@ -2,7 +2,8 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import type { Analysis, Evidence, Kit, Review } from "./types";
+import type { Analysis, Evidence, Kit, Review, Usage } from "./types";
+import { addUsage } from "./usage";
 import { checkItem } from "./validate";
 
 // Coisas prontas para o dono copiar: respostas às piores avaliações, uma bio e um post.
@@ -27,7 +28,7 @@ Regras:
 - Português do Brasil, sem emoji, sem hashtags em excesso (no máximo 3).`;
 
 /** `complaints` são os temas de reclamação da análise: a bio e o post não podem destacar o que os clientes reclamam. */
-export async function buildKit(name: string, evidence: Evidence[], worst: Review[], complaints: Analysis["reclamacoes"]): Promise<Kit> {
+export async function buildKit(name: string, evidence: Evidence[], worst: Review[], complaints: Analysis["reclamacoes"], usage: Usage): Promise<Kit> {
   const client = new Anthropic();
   const byId = new Map(evidence.map((e) => [e.id, e]));
   const list = worst.length ? worst.map((r) => `[${r.id}] ${r.rating} estrelas: ${r.text}`).join("\n") : "(nenhuma avaliação ruim para responder)";
@@ -47,6 +48,7 @@ export async function buildKit(name: string, evidence: Evidence[], worst: Review
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
   });
+  addUsage(usage, res.model, res.usage);
   if (res.stop_reason === "refusal" || !res.parsed_output) throw new Error("Os textos prontos não foram gerados");
   const out = res.parsed_output;
   const avisos: string[] = [];

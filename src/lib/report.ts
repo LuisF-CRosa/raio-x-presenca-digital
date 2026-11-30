@@ -10,6 +10,7 @@ import { comparableScore, computeScore, scoreEvidence, type ScoreInput } from ".
 import { fetchFullReviews } from "./sources/reviews-full";
 import { fetchInstagram, findInstagram } from "./sources/instagram";
 import { aiSearch } from "./sources/ai-search";
+import { newUsage } from "./usage";
 import type { AiSearch, FullReviews, Instagram, Neighbors, ProgressEvent, Report, StepId, Summary } from "./types";
 
 type Emit = (e: ProgressEvent) => void;
@@ -107,6 +108,7 @@ export async function runReport(placeId: string, igInput: string | undefined, em
   const { bairro, cidade } = neighborhood(p);
   const type = p.primaryTypeDisplayName?.text;
   const emptyReviews = { read: 0, answered: 0, negative: 0, negativeUnanswered: 0, items: [] };
+  const usage = newUsage(); // consumo da Claude nesta rodada, guardado no relatório
 
   const [fullReviews, instagram, neighbors, ai] = await Promise.all([
     step<FullReviews>(
@@ -163,7 +165,7 @@ export async function runReport(placeId: string, igInput: string | undefined, em
       emit,
       "busca",
       type && (bairro || cidade) ? `Perguntando a uma IA por ${type.toLowerCase()} ${ondeFica(bairro, cidade)}.` : "Montando as perguntas para a IA.",
-      () => aiSearch(name, type, bairro, cidade),
+      () => aiSearch(name, type, bairro, cidade, usage),
       (r) => `Apareceu em ${r.questions.filter((q) => q.appeared).length} de ${plural(r.questions.length, "pergunta", "perguntas")}.`,
       (message) => ({ status: "error", message, questions: [] }),
     ),
@@ -197,12 +199,12 @@ export async function runReport(placeId: string, igInput: string | undefined, em
   const worst = pickWorst(ok(fullReviews) ? fullReviews.items : reviews);
 
   emit({ type: "step", step: "analise", status: "running", detail: "Lendo o que os clientes falam e escolhendo as 3 ações." });
-  const analysis = await analyze(name, all);
+  const analysis = await analyze(name, all, usage);
   emit({ type: "step", step: "analise", status: "done", detail: `${plural(analysis.elogios.length, "tema de elogio", "temas de elogio")}, ${plural(analysis.reclamacoes.length, "de reclamação", "de reclamação")}, ${plural(analysis.acoes.length, "ação", "ações")}.` });
 
   // Os textos prontos esperam a análise: recebem os temas de reclamação para a bio e o post não destacarem o que os clientes reclamam.
   emit({ type: "step", step: "kit", status: "running", detail: worst.length ? `Escrevendo ${worst.length === 1 ? "a resposta para 1 avaliação ruim" : `respostas para ${worst.length} avaliações ruins`}, uma bio e um post.` : "Escrevendo uma bio e um post." });
-  const kit = await buildKit(name, all, worst, analysis.reclamacoes)
+  const kit = await buildKit(name, all, worst, analysis.reclamacoes, usage)
     .then((k) => {
       emit({ type: "step", step: "kit", status: "done", detail: "Textos prontos para copiar." });
       return k;
@@ -226,7 +228,9 @@ export async function runReport(placeId: string, igInput: string | undefined, em
     neighbors,
     kit,
     scoreInput,
+    usage,
   };
+  console.log("usage", placeId, JSON.stringify(usage));
   await remember(placeId, report, summarize(report, instagram.handle), emit);
 }
 
@@ -258,9 +262,10 @@ async function enrich(placeId: string, cached: { id?: string; report: Report }, 
     ...r.fullReviews.items,
   ];
   emit({ type: "step", step: "analise", status: "running", detail: "Refazendo o plano de ação com o Instagram." });
-  const analysis = await analyze(r.place.name, all);
+  const usage = r.usage ? structuredClone(r.usage) : newUsage(); // soma ao consumo da rodada de hoje
+  const analysis = await analyze(r.place.name, all, usage);
   emit({ type: "step", step: "analise", status: "done", detail: `${analysis.acoes.length} ações.` });
   emit({ type: "step", step: "kit", status: "done", detail: "Reaproveitado da rodada de hoje." });
-  const report: Report = { ...r, fetchedAt: new Date().toISOString(), score, scoreInput, instagram, analysis, evidence: all.filter(keepEvidence) };
+  const report: Report = { ...r, fetchedAt: new Date().toISOString(), score, scoreInput, instagram, analysis, evidence: all.filter(keepEvidence), usage };
   await remember(placeId, report, summarize(report, instagram.handle), emit, cached.id);
 }

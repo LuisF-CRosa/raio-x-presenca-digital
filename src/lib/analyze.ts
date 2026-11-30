@@ -2,7 +2,8 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import type { Analysis, Evidence } from "./types";
+import type { Analysis, Evidence, Usage } from "./types";
+import { addUsage } from "./usage";
 import { plural } from "./metrics";
 import { retryFeedback, validateAnalysis } from "./validate";
 
@@ -49,7 +50,7 @@ function render(evidence: Evidence[]) {
   return evidence.map((e) => `[${e.id}] ${e.label}: ${e.value}`).join("\n");
 }
 
-export async function analyze(name: string, evidence: Evidence[]): Promise<Analysis> {
+export async function analyze(name: string, evidence: Evidence[], usage: Usage): Promise<Analysis> {
   const client = new Anthropic();
   const messages: Anthropic.Beta.BetaMessageParam[] = [
     { role: "user", content: `Restaurante: ${name}\n\nEvidências:\n${render(evidence)}` },
@@ -68,6 +69,7 @@ export async function analyze(name: string, evidence: Evidence[]): Promise<Analy
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
     });
+    addUsage(usage, res.model, res.usage);
     if (res.stop_reason === "refusal" || !res.parsed_output) throw new Error("A análise das avaliações não foi concluída");
 
     const result = validateAnalysis({ ...res.parsed_output, avisos: [] }, evidence);

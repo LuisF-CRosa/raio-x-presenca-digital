@@ -4,6 +4,7 @@ import { cleanHandle, compareSummaries, handleFromHtml, handleFromUrl, instagram
 import { comparableScore, computeScore, effectiveWeight } from "./score.ts";
 import type { Analysis, Evidence } from "./types.ts";
 import { MAX_ATTEMPTS, retryFeedback, validateAnalysis } from "./validate.ts";
+import { addUsage, newUsage } from "./usage.ts";
 
 const now = Date.parse("2026-11-20T12:00:00Z");
 
@@ -165,4 +166,21 @@ test("texto: onde fica serve para qualquer bairro e concorda com o número", () 
   assert.equal(ondeFica("Centro", undefined), "no bairro Centro");
   assert.equal(plural(1, "estrela", "estrelas"), "1 estrela");
   assert.equal(plural(4, "estrela", "estrelas"), "4 estrelas");
+});
+
+test("consumo: soma tokens e pesquisas e calcula o custo pela tabela", () => {
+  const u = newUsage();
+  // 10 mil de entrada e 2 mil de saída no Opus: 0,04 + 0,04 = US$ 0,08
+  addUsage(u, "claude-opus-5-5", { input_tokens: 10_000, output_tokens: 2_000 });
+  // pesquisa na web: 3 pesquisas = US$ 0,03, mais 1 mil de cache lido (0,0002)
+  addUsage(u, "claude-opus-5-5-20261101", { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 1_000, server_tool_use: { web_search_requests: 3 } });
+  // modelo fora da tabela: conta tokens, mas não entra no custo
+  addUsage(u, "outro-modelo", { input_tokens: 500, output_tokens: 100 });
+  assert.equal(u.calls, 3);
+  assert.equal(u.inputTokens, 10_500);
+  assert.equal(u.webSearches, 3);
+  assert.equal(Math.round(u.costUsd * 10_000) / 10_000, 0.1102);
+  assert.deepEqual(u.unpriced, ["outro-modelo"]);
+  addUsage(u, "claude-opus-5-5", null);
+  assert.equal(u.calls, 4);
 });
