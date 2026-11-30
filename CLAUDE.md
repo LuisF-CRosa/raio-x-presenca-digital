@@ -28,3 +28,4 @@ Para qualquer mudança, abra a skill `raio-x-workflow` (`.claude/skills/raio-x-w
 - 2026-11-21: celular revisado a partir do iPhone SE (375 x 667), com a lista de assuntos toda à vista, sem rolar para o lado; recarregar a página não perde o raio-x; revisão gramatical dos textos do site.
 - 2026-11-22: polimento visual com a skill `unslop`, sem trocar a direção; respostas prontas com anterior e próxima lado a lado, junto dos botões da sugestão, menores que eles, com contador no canto e troca mais fluida.
 - 2026-11-29: testes nos 5 restaurantes do case em `DECISOES.md`; `db.ts` aceita `SUPABASE_URL` com ou sem `/rest/v1`; histórico funcionando depois de reativar o projeto do Supabase.
+- 2026-11-29: 3 ações garantidas (até 3 tentativas), textos prontos depois da análise e sem item reclamado; consumo e custo da Claude guardados em cada relatório (`usage.ts`); Instagram com limite de 40 s.
