@@ -44,8 +44,11 @@ export async function fetchInstagram(handle: string | null, foundIn?: Instagram[
   if (!handle) return { status: "empty", message: "O raio-x não achou o Instagram no Google nem no site do lugar." };
   if (!token) return { status: "off", handle, foundIn, url: `https://www.instagram.com/${handle}/`, message: "Leitura do Instagram não configurada (APIFY_TOKEN)." };
 
-  const res = await fetch("https://api.apify.com/v2/acts/apify~instagram-profile-scraper/run-sync-get-dataset-items?timeout=60&maxItems=1", {
+  // 35 s no Apify e 40 s do nosso lado: o relatório inteiro tem 120 s, e um Instagram lento não pode derrubá-lo.
+  // Nos testes de 29/11, a leitura levou de 7 a 28 s; quando passa disso, a seção sai como "não medido".
+  const res = await fetch("https://api.apify.com/v2/acts/apify~instagram-profile-scraper/run-sync-get-dataset-items?timeout=35&maxItems=1", {
     method: "POST",
+    signal: AbortSignal.timeout(40_000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify({ usernames: [handle] }),
     cache: "no-store",

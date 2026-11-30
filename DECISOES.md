@@ -143,9 +143,9 @@ O que os testes mostraram:
 ## Tempo e custo de um relatório
 
 - **Relatório novo: 30 a 44 s** nos 3 medidos. Perfil e vizinhos levam menos de 1 s e as avaliações completas cerca de 3 s. Instagram (Apify) e busca por IA correm em paralelo e terminam entre 13 e 25 s; o Instagram é o que mais varia (7 s na Padaria União, 24 s no Flakes). Depois, a análise e os textos prontos (Claude) rodavam em paralelo e levavam de 17 a 19 s.
-- **Depois da revisão final**, os textos prontos esperam a análise, para receber os temas de reclamação (ver "Limitações conhecidas"), e a análise pode fazer até 3 tentativas. O relatório novo fica mais lento pelo tempo dos textos prontos, e mais ainda quando há nova tentativa. Ainda não foi medido.
+- **Depois da revisão final** (medido em 2 restaurantes novos, 29/11), os textos prontos esperam a análise, para receber os temas de reclamação. Padaria Santa Tereza: **57 s** (Instagram em 30 s, análise em 20 s, textos prontos em 7 s). Bar da Dona Onça: **92 s**, porque o Apify ficou 63 s sem responder e falhou. Para um Instagram lento não derrubar o relatório (limite de 120 s), a leitura agora espera no máximo 35 s no Apify e 40 s do nosso lado; passou disso, a seção sai como "não medido". Com isso, o relatório novo deve ficar entre 45 e 75 s, e mais uns 20 s quando a análise precisa de nova tentativa.
 - **Mesmo restaurante no mesmo dia: menos de 1 s**, sem gastar API.
-- **Custo medido**: em 29/11/2026 foram 7 relatórios novos, e o gasto da Anthropic no dia foi de US$ [GASTO DE 29/11], uma média de US$ [GASTO ÷ 7] por relatório novo. Google, SerpApi e Apify ficaram nos planos gratuitos. A sessão de 20/11 ([docs/sessoes](docs/sessoes/2026-11-20.md)) falava em US$ 0,10 porque foi antes dos bônus: a primeira versão fazia só a análise, sem a busca por IA (2 perguntas com pesquisa na web, cobrada por pesquisa), sem os textos prontos e com menos evidências na entrada.
+- **Custo medido**: desde a revisão final, cada relatório guarda o consumo de cada chamada à Claude (`usage`, em `src/lib/usage.ts`) e calcula o custo pela tabela oficial de preços (Opus 5.5: US$ 4 por milhão de tokens de entrada e US$ 20 por milhão de saída; pesquisa na web: US$ 10 por mil). Nos 2 relatórios medidos: **US$ 0,36** (Bar da Dona Onça: 59 mil tokens de entrada, 4,8 mil de saída, 3 pesquisas) e **US$ 0,35** (Padaria Santa Tereza: 60 mil de entrada, 4,3 mil de saída, 2 pesquisas). Cerca de dois terços é a entrada (as evidências vão para a análise e para os textos prontos). Com os US$ 10 de crédito, dá uns 28 relatórios novos; abrir de novo no mesmo dia não gasta nada. Google, SerpApi e Apify ficam nos planos gratuitos. Para baixar o custo, os textos prontos e a busca por IA poderiam rodar no Sonnet 5.5, pela metade do preço. A sessão de 20/11 ([docs/sessoes](docs/sessoes/2026-11-20.md)) falava em US$ 0,10 porque foi antes dos bônus: a primeira versão fazia só a análise, sem a busca por IA (2 perguntas com pesquisa na web, cobrada por pesquisa), sem os textos prontos e com menos evidências na entrada.
 
 ## Limitações conhecidas
 
@@ -167,8 +167,7 @@ O que os testes mostraram:
 
 **Semana 1: deixar o que existe confiável**
 - Confirmar numa rodada nova que as respostas prontas deixaram de ser cortadas e que o plano e o post não destacam item reclamado. Confirmar o histórico com uma rodada mensal de verdade.
-- Medir o tempo do relatório novo com os textos prontos depois da análise.
-- Gravar no relatório o consumo de tokens e de pesquisas de cada chamada, para trocar a estimativa de custo por um número medido.
+- Medir custo e tempo em mais restaurantes, agora que cada relatório guarda o próprio consumo, e testar o Sonnet 5.5 nos textos prontos e na busca por IA.
 - Trocar o limite por IP em memória por um contador compartilhado (Upstash ou Vercel KV).
 - Rodar com 20 a 30 restaurantes de clientes do Remy e conferir com os donos se as 3 ações fazem sentido.
 
