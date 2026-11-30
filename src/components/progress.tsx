@@ -7,7 +7,7 @@ export type StepState = { status: "waiting" | "running" | "done" | "skipped" | "
 
 const STEPS: { id: StepId; label: string }[] = [
   { id: "perfil", label: "Perfil no Google" },
-  { id: "avaliacoes", label: "Todas as avaliações e respostas do dono" },
+  { id: "avaliacoes", label: "Avaliações recentes e respostas do dono" },
   { id: "instagram", label: "Instagram" },
   { id: "vizinhos", label: "Vizinhos parecidos" },
   { id: "busca", label: "Busca por IA" },

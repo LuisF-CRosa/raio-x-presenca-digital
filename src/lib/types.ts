@@ -2,7 +2,7 @@
 
 /** Um fato com fonte. Toda afirmação do relatório aponta para um ou mais destes ids. */
 export type Evidence = {
-  id: string; // E = perfil no Google, R = avaliações da API oficial, T = todas as avaliações lidas,
+  id: string; // E = perfil no Google, R = avaliações da API oficial, T = amostra das avaliações mais recentes,
   // I = Instagram, B = busca por IA, V = vizinhos, S = notas calculadas
   label: string;
   value: string;
@@ -16,7 +16,7 @@ export type Review = Evidence & {
   publishTime?: string;
   relativeTime?: string;
   text: string;
-  /** Resposta do dono, quando a fonte informa (só nas avaliações completas). */
+  /** Resposta do dono, quando a fonte informa (só na amostra lida pela SerpApi). */
   ownerReply?: string;
   answered?: boolean;
 };

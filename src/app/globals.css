@@ -1152,7 +1152,7 @@ main {
   margin-top: 0;
 }
 
-/* Avaliações completas, Instagram e IA */
+/* Avaliações recentes, Instagram e IA */
 .stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

@@ -2,7 +2,7 @@
 
 # Raio-x de presença digital (Remy)
 
-Para qualquer mudança, abra a skill `raio-x-workflow` (`.claude/skills/raio-x-workflow/SKILL.md`). Produto e marca: `PRODUCT.md`. Decisões técnicas: `DECISOES.md`.
+Para qualquer mudança, abra a skill `raio-x-workflow` (`.claude/skills/raio-x-workflow/SKILL.md`). Produto e marca: `PRODUCT.md`. Decisões técnicas: `DECISOES.md` (curto) e `docs/decisoes-detalhe.md`.
 
 ## Mapa
 
@@ -29,3 +29,4 @@ Para qualquer mudança, abra a skill `raio-x-workflow` (`.claude/skills/raio-x-w
 - 2026-11-22: polimento visual com a skill `unslop`, sem trocar a direção; respostas prontas com anterior e próxima lado a lado, junto dos botões da sugestão, menores que eles, com contador no canto e troca mais fluida.
 - 2026-11-29: testes nos 5 restaurantes do case em `DECISOES.md`; `db.ts` aceita `SUPABASE_URL` com ou sem `/rest/v1`; histórico funcionando depois de reativar o projeto do Supabase.
 - 2026-11-29: 3 ações garantidas (até 3 tentativas), textos prontos depois da análise e sem item reclamado; consumo e custo da Claude guardados em cada relatório (`usage.ts`); Instagram com limite de 40 s.
+- 2026-11-29: `DECISOES.md` curto, com o detalhe em `docs/decisoes-detalhe.md`; "avaliações completas" virou "amostra das avaliações mais recentes"; a fonte E8 traz a data da avaliação mais recente.

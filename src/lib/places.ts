@@ -128,6 +128,9 @@ export function toEvidence(p: PlaceDetails): { evidence: Evidence[]; reviews: Re
   const url = p.googleMapsUri;
   const photos = p.photos?.length ?? 0;
   const hours = p.regularOpeningHours?.weekdayDescriptions;
+  // Data da avaliação mais recente entre as devolvidas: é o dado que a nota de atividade usa (S4 cita E8).
+  const latest = (p.reviews ?? []).map((r) => (r.publishTime ? Date.parse(r.publishTime) : NaN)).filter((t) => !Number.isNaN(t));
+  const latestDate = latest.length ? new Date(Math.max(...latest)).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : null;
 
   const evidence: Evidence[] = [
     { id: "E1", label: "Nota média no Google", value: p.rating != null ? p.rating.toFixed(1).replace(".", ",") : "sem nota", source: src("rating"), url },
@@ -147,7 +150,7 @@ export function toEvidence(p: PlaceDetails): { evidence: Evidence[]; reviews: Re
     {
       id: "E8",
       label: "Avaliações devolvidas pela API",
-      value: String(p.reviews?.length ?? 0),
+      value: `${p.reviews?.length ?? 0}${latestDate ? `; a mais recente é de ${latestDate}` : ""}`,
       source: `${src("reviews")} (a API devolve no máximo 5, escolhidas pelo Google)`,
       url,
     },

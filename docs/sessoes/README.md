@@ -26,3 +26,7 @@ Não houve outros cortes.
 | [21/11/2026](2026-11-21.md) | Ajustes para celular a partir do iPhone SE, parte de cima sem rolagem interna, recarregar a página sem perder o relatório, revisão gramatical dos textos |
 | [22/11/2026](2026-11-22.md) | Polimento visual com o plugin `unslop`, botões de anterior e próxima nas respostas prontas (fluidez, posição, contador e tamanho) |
 | [Subagentes](subagentes/) | 2 subagentes de pesquisa de documentação, chamados em 20/11: [cotas e preços da Places API](subagentes/2026-11-20-cotas-places-api.md) e [parâmetros da SerpApi e do Apify](subagentes/2026-11-20-serpapi-apify.md) |
+
+## Depois de 22/11
+
+Em 29/11, a entrega foi revisada com o Claude, no app e no Claude Code. Essas conversas não estão nesta pasta. O que saiu delas está nos commits de 29/11 e no [documento de decisões](../../DECISOES.md): testes nos 5 restaurantes, correção do histórico, 3 ações garantidas, coerência entre o plano e os textos prontos, medição de custo e tempo, limite de tempo para o Instagram e revisão dos documentos.

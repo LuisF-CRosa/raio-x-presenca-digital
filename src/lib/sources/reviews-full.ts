@@ -2,7 +2,7 @@ import "server-only";
 import { plural, reviewStats } from "../metrics";
 import type { FullReviews, Review } from "../types";
 
-// Avaliações completas pela SerpApi (Google Maps Reviews), com a resposta do dono.
+// Amostra das avaliações mais recentes pela SerpApi (Google Maps Reviews), com a resposta do dono.
 // Lê as mais recentes primeiro, até SERPAPI_PAGES páginas (padrão 3, cerca de 50 avaliações).
 
 type SerpReview = {
@@ -26,7 +26,7 @@ type SerpPage = {
 export async function fetchFullReviews(placeId: string): Promise<FullReviews> {
   const key = process.env.SERPAPI_API_KEY;
   const empty = { read: 0, answered: 0, negative: 0, negativeUnanswered: 0, items: [] };
-  if (!key) return { status: "off", message: "Leitura das avaliações completas não configurada (SERPAPI_API_KEY).", ...empty };
+  if (!key) return { status: "off", message: "Leitura das avaliações recentes não configurada (SERPAPI_API_KEY).", ...empty };
 
   const pages = Math.max(1, Math.min(5, Number(process.env.SERPAPI_PAGES ?? 3)));
   const raw: SerpReview[] = [];
