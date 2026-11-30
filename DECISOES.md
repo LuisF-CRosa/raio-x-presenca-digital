@@ -1,5 +1,7 @@
 # Documento de decisões
 
+Site: https://raio-x-de-presenca-digital-de-resta.vercel.app · Vídeo de demonstração: https://youtu.be/EvHEdkNp2OM
+
 Versão curta. O detalhe de cada ponto (fórmula da nota, fontes, interface, histórico) está em [docs/decisoes-detalhe.md](docs/decisoes-detalhe.md).
 
 ## O que fiz
