@@ -28,7 +28,7 @@ Case de estágio para o Remy: protótipo com URL pública, avaliado pelo time do
 
 - Entrada pelo nome com escolha na lista do Google (Places API (New), oficial), para qualquer comércio de comida.
 - Dados do perfil: nota, volume de avaliações, fotos, horário e as avaliações que a API devolve.
-- Fontes extras (ver `DECISOES.md`): avaliações completas e respostas do dono pela SerpApi, Instagram pelo Apify, busca por IA (Claude com pesquisa na web), 3 vizinhos parecidos e histórico no Supabase.
+- Fontes extras (ver `DECISOES.md`): amostra das avaliações mais recentes e respostas do dono pela SerpApi, Instagram pelo Apify, busca por IA (Claude com pesquisa na web), 3 vizinhos parecidos e histórico no Supabase.
 - Limites que o produto declara e não esconde: a API oficial traz no máximo 5 avaliações, escolhidas pelo Google, e no máximo 10 fotos; a SerpApi lê as cerca de 50 mais recentes; a Apify devolve no máximo 12 posts; a busca por IA é uma amostra de 2 perguntas a uma IA; nada confere se o horário está certo.
 - Nota geral explicável em 7 dimensões, calculada em código; dimensão sem dado sai da média. A IA agrupa temas, prioriza as 3 ações, escreve os textos prontos e responde às perguntas da busca por IA, sempre citando a fonte.
 - Chaves só em variáveis de ambiente do servidor; nunca no código, no repositório ou no navegador.
@@ -46,7 +46,7 @@ Case de estágio para o Remy: protótipo com URL pública, avaliado pelo time do
 ## Evidence on Hand
 
 - **Logo oficial do Remy:** `public/brand/logo-wordmark-blue.png` e `logo-wordmark-white.png`, baixados do site do Remy. Não redesenhar o logo.
-- **Restaurantes reais para teste:** os 5 restaurantes do case, com os resultados de 29/11/2026, estão em `DECISOES.md` ("Testes nos 5 restaurantes do case").
+- **Restaurantes reais para teste:** os 5 restaurantes do case, com os resultados de 29/11/2026, estão em `DECISOES.md` ("Testes").
 - **Não existem:** depoimentos, números de resultado ou casos de clientes. Não inventar nenhum.
 
 ## Product Principles

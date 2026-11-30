@@ -97,7 +97,7 @@ export function computeScore(input: ScoreInput): ScoreResult {
       weight: 0.15,
       explanation:
         input.answeredPct == null
-          ? "Não medido: as avaliações completas não foram lidas."
+          ? "Não medido: a amostra das avaliações mais recentes não foi lida."
           : "Porcentagem das avaliações lidas que têm resposta do dono. Responder mostra a quem chega que há alguém cuidando do lugar.",
       evidenceIds: ["T0"],
     },

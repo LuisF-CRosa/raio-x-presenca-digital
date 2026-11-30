@@ -11,7 +11,7 @@ export function fullReviewsEvidence(f: FullReviews): Evidence[] {
   return [
     {
       id: "T0",
-      label: "Avaliações completas lidas",
+      label: "Amostra das avaliações mais recentes",
       value: `${f.read} lidas${f.total ? ` de ${f.total}` : ""}; ${f.answered} com resposta do dono (${pct(f.answered, f.read)}%); ${f.negative} com 3 estrelas ou menos, ${f.negativeUnanswered} delas sem resposta`,
       source: src,
     },

@@ -30,7 +30,7 @@ const Schema = z.object({
 
 const SYSTEM = `Você analisa a presença digital de um restaurante para o dono, que faz tudo sozinho e tem pouco tempo.
 Recebe uma lista de evidências numeradas:
-E = dados do perfil no Google; R = as 5 avaliações da API oficial; T = avaliações completas mais recentes, com a informação de resposta do dono (T0 é o resumo);
+E = dados do perfil no Google; R = as 5 avaliações da API oficial; T = amostra das avaliações mais recentes, com a informação de resposta do dono (T0 é o resumo; conclusões sobre T valem para essa amostra);
 I = Instagram; B = perguntas feitas a uma IA sobre o bairro e o tipo de comida; V = vizinhos parecidos (V0 é a nota comparável deste restaurante); S = notas calculadas pelo raio-x.
 Algumas letras podem faltar quando a fonte não foi lida.
 
