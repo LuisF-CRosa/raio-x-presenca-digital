@@ -3,7 +3,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import type { Analysis, Evidence } from "./types";
-import { validateAnalysis } from "./validate";
+import { plural } from "./metrics";
+import { retryFeedback, validateAnalysis } from "./validate";
 
 const level = z.enum(["alto", "medio", "baixo"]);
 const theme = z.object({
@@ -37,6 +38,7 @@ Regras:
 - Todo item cita os ids das evidências que o sustentam.
 - Não escreva nenhum número que não apareça, igual, nas evidências citadas naquele item. Na dúvida, escreva sem número.
 - Temas de elogio e de reclamação vêm só das avaliações (R e T). Se não houver reclamação nas avaliações, devolva a lista vazia. Um tema por assunto (atendimento, comida, preço, ambiente, espera...).
+- Coerência: nenhuma ação pode recomendar divulgar, destacar ou promover um item (prato, bebida, serviço) que aparece nos temas de reclamação. Se um item é elogiado por uns e reclamado por outros, a ação trata da reclamação, não da divulgação.
 - Devolva exatamente 3 ações, da mais importante para a menos importante. Priorize o que traz cliente novo: perfil incompleto, nota, volume de avaliações, avaliações ruins sem resposta, reclamações que se repetem, não aparecer quando perguntam a uma IA, Instagram parado ou sem link, desvantagem frente aos vizinhos.
 - Impacto e esforço: "alto", "medio" ou "baixo". Esforço baixo = o dono resolve sozinho em menos de uma hora.
 - "porQueTop3" diz por que esta ação vem antes das outras possíveis.
@@ -53,7 +55,9 @@ export async function analyze(name: string, evidence: Evidence[]): Promise<Analy
     { role: "user", content: `Restaurante: ${name}\n\nEvidências:\n${render(evidence)}` },
   ];
 
-  // Uma nova tentativa se a validação reprovar algo; depois disso, descarta o item reprovado.
+  // Nova tentativa se a validação reprovar algo ou se sobrarem menos de 3 ações (no máximo 3 tentativas).
+  // Fica a tentativa com mais ações válidas; item reprovado é descartado e o relatório avisa.
+  let best: ReturnType<typeof validateAnalysis> | null = null;
   for (let attempt = 0; ; attempt++) {
     const res = await client.beta.messages.parse({
       model: process.env.ANTHROPIC_MODEL ?? "claude-opus-5-5",
@@ -66,15 +70,18 @@ export async function analyze(name: string, evidence: Evidence[]): Promise<Analy
     });
     if (res.stop_reason === "refusal" || !res.parsed_output) throw new Error("A análise das avaliações não foi concluída");
 
-    const raw = { ...res.parsed_output, avisos: [] };
-    const { analysis, problems } = validateAnalysis(raw, evidence);
-    if (problems.length === 0 || attempt === 1) {
-      if (problems.length) analysis.avisos.push(`${problems.length === 1 ? "1 item foi removido por não ter" : `${problems.length} itens foram removidos por não terem`} fonte que comprove.`);
-      return { ...analysis, acoes: analysis.acoes.slice(0, 3) }; // o esquema não fixa o tamanho da lista
-    }
+    const result = validateAnalysis({ ...res.parsed_output, avisos: [] }, evidence);
+    if (!best || result.analysis.acoes.length >= best.analysis.acoes.length) best = result;
+    const feedback = retryFeedback(attempt, result.problems, result.analysis.acoes.length);
+    if (!feedback) break;
     messages.push(
       { role: "assistant", content: res.content }, // devolve os blocos como vieram (inclui os de raciocínio)
-      { role: "user", content: `Estes itens não passaram na checagem de fontes:\n- ${problems.join("\n- ")}\nRefaça a resposta completa corrigindo esses itens.` },
+      { role: "user", content: feedback },
     );
   }
+
+  const { analysis, problems } = best;
+  if (problems.length) analysis.avisos.push(`${problems.length === 1 ? "1 item foi removido por não ter" : `${problems.length} itens foram removidos por não terem`} fonte que comprove.`);
+  if (analysis.acoes.length < 3) analysis.avisos.push(`Só ${plural(analysis.acoes.length, "ação tinha", "ações tinham")} fonte que comprove, então o plano mostra menos de 3.`);
+  return { ...analysis, acoes: analysis.acoes.slice(0, 3) }; // o esquema não fixa o tamanho da lista
 }

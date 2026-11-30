@@ -197,23 +197,21 @@ export async function runReport(placeId: string, igInput: string | undefined, em
   const worst = pickWorst(ok(fullReviews) ? fullReviews.items : reviews);
 
   emit({ type: "step", step: "analise", status: "running", detail: "Lendo o que os clientes falam e escolhendo as 3 ações." });
+  const analysis = await analyze(name, all);
+  emit({ type: "step", step: "analise", status: "done", detail: `${plural(analysis.elogios.length, "tema de elogio", "temas de elogio")}, ${plural(analysis.reclamacoes.length, "de reclamação", "de reclamação")}, ${plural(analysis.acoes.length, "ação", "ações")}.` });
+
+  // Os textos prontos esperam a análise: recebem os temas de reclamação para a bio e o post não destacarem o que os clientes reclamam.
   emit({ type: "step", step: "kit", status: "running", detail: worst.length ? `Escrevendo ${worst.length === 1 ? "a resposta para 1 avaliação ruim" : `respostas para ${worst.length} avaliações ruins`}, uma bio e um post.` : "Escrevendo uma bio e um post." });
-  const [analysis, kit] = await Promise.all([
-    analyze(name, all).then((a) => {
-      emit({ type: "step", step: "analise", status: "done", detail: `${plural(a.elogios.length, "tema de elogio", "temas de elogio")}, ${plural(a.reclamacoes.length, "de reclamação", "de reclamação")}, ${plural(a.acoes.length, "ação", "ações")}.` });
-      return a;
-    }),
-    buildKit(name, all, worst)
-      .then((k) => {
-        emit({ type: "step", step: "kit", status: "done", detail: "Textos prontos para copiar." });
-        return k;
-      })
-      .catch((e) => {
-        console.error("kit", e);
-        emit({ type: "step", step: "kit", status: "error", detail: "Os textos prontos não foram gerados." });
-        return { respostas: [], avisos: ["Os textos prontos não foram gerados nesta rodada."] };
-      }),
-  ]);
+  const kit = await buildKit(name, all, worst, analysis.reclamacoes)
+    .then((k) => {
+      emit({ type: "step", step: "kit", status: "done", detail: "Textos prontos para copiar." });
+      return k;
+    })
+    .catch((e) => {
+      console.error("kit", e);
+      emit({ type: "step", step: "kit", status: "error", detail: "Os textos prontos não foram gerados." });
+      return { respostas: [], avisos: ["Os textos prontos não foram gerados nesta rodada."] };
+    });
 
   const report: Report = {
     place: { id: p.id, name, address: p.formattedAddress, type, mapsUrl: p.googleMapsUri },

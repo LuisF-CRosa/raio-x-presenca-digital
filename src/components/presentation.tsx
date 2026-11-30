@@ -259,6 +259,11 @@ export function Presentation({ report, history, historyEnabled, onInstagram }: P
               </li>
             ))}
           </ol>
+          {analysis.avisos.map((t) => (
+            <p key={t} className="muted">
+              {t}
+            </p>
+          ))}
         </>
       ),
     });

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { cleanHandle, compareSummaries, handleFromHtml, handleFromUrl, instagramStats, mentioned, ondeFica, pickWorst, plural, reviewStats, timeline } from "./metrics.ts";
 import { comparableScore, computeScore, effectiveWeight } from "./score.ts";
 import type { Analysis, Evidence } from "./types.ts";
-import { validateAnalysis } from "./validate.ts";
+import { MAX_ATTEMPTS, retryFeedback, validateAnalysis } from "./validate.ts";
 
 const now = Date.parse("2026-11-20T12:00:00Z");
 
@@ -77,6 +77,19 @@ test("validação: descarta número inventado e citação inexistente", () => {
   assert.equal(analysis.elogios.length, 0);
   assert.equal(analysis.acoes.length, 1);
   assert.deepEqual(analysis.acoes[0].evidencias, ["E1"]);
+});
+
+test("nova tentativa: item reprovado pede uma; faltar ação pede até 3 no total", () => {
+  // tudo certo: aceita de primeira
+  assert.equal(retryFeedback(0, [], 3), null);
+  // item reprovado mas 3 ações: só uma nova tentativa
+  assert.match(retryFeedback(0, ['ação "X": número sem fonte: 200'], 3)!, /número sem fonte: 200/);
+  assert.equal(retryFeedback(1, ['ação "X": número sem fonte: 200'], 3), null);
+  // menos de 3 ações: tenta de novo na 2ª e para na 3ª
+  assert.match(retryFeedback(0, [], 2)!, /Sobraram 2 de 3 ações/);
+  assert.match(retryFeedback(1, ['ação "X": sem fonte válida'], 2)!, /sem fonte válida[\s\S]*Sobraram 2 de 3/);
+  assert.equal(retryFeedback(MAX_ATTEMPTS - 1, [], 1), null);
+  assert.equal(MAX_ATTEMPTS, 3);
 });
 
 test("nota: fontes extras entram na média e o que não foi medido sai", () => {
