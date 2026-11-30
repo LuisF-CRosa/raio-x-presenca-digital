@@ -1,5 +1,18 @@
 # Documento de decisões
 
+## Resumo
+
+- **O que fiz:** o mínimo do case e os 7 bônus, em Next.js 16 com TypeScript na Vercel. A IA é a Claude pelo SDK oficial da Anthropic, e não pelo Mastra ou pelo Vercel AI SDK, porque o fluxo tem etapas fixas e o código decide a ordem ([por quê](#por-que-o-sdk-da-anthropic-e-não-mastra-ou-vercel-ai-sdk)). Os dados vêm da Places API oficial, mais SerpApi (avaliações e respostas do dono), Apify (Instagram) e Supabase (histórico).
+- **Nada inventado:** tudo vira evidência numerada, a IA cita os ids em cada item, e um validador descarta o que cita fonte inexistente ou escreve número que não está nela. A nota é calculada em código, não pela IA ([como](#nada-de-número-inventado-como-é-garantido)).
+- **Testes:** os 5 restaurantes do case e outros 4 para conferir as correções. Os testes acharam 4 problemas, todos corrigidos: histórico que não salvava (Supabase pausado), respostas prontas cortadas por número sem fonte, plano e post que se contradiziam e um Instagram lento que quase derrubou o relatório ([resultados](#testes-nos-5-restaurantes-do-case)).
+- **Custo:** cerca de US$ 0,35 por relatório novo, medido pelo consumo que a própria API devolve. É quase todo da Claude; Google, SerpApi e Apify ficam nos planos gratuitos. Abrir de novo no mesmo dia não gasta nada.
+- **Tempo:** 57 s no relatório novo medido sem atraso do Instagram; de 45 a 75 s esperados, e uns 20 s a mais quando a análise precisa de nova tentativa. No mesmo dia, menos de 1 s ([detalhe](#tempo-e-custo-de-um-relatório)).
+- **O que cortei:** a API do Business Profile e a do Instagram oficial (exigem login do dono), a checagem de horário certo, várias IAs na busca por IA, o limite de uso global e o relatório numa página só ([por quê](#o-que-ficou-de-fora-e-por-quê)).
+- **Limites que assumo:** o validador confere números e fontes, não o sentido; a busca por IA faz a nota variar uns 10 pontos entre rodadas; a atividade recente usa as 5 avaliações que o Google escolhe ([detalhe](#limitações-conhecidas)).
+- **Próximas duas semanas:** primeiro deixar confiável (mais medições, limite global, teste com clientes do Remy); depois ligar ao que o Remy faz (login do dono para responder avaliações e corrigir o horário de dentro do relatório, e uma rodada mensal com aviso no WhatsApp) ([plano](#próximas-duas-semanas)).
+
+O resto do documento detalha cada ponto.
+
 ## Stack
 
 | Peça | Escolha | Por quê |
@@ -166,7 +179,7 @@ O que os testes mostraram:
 ## Próximas duas semanas
 
 **Semana 1: deixar o que existe confiável**
-- Confirmar numa rodada nova que as respostas prontas deixaram de ser cortadas e que o plano e o post não destacam item reclamado. Confirmar o histórico com uma rodada mensal de verdade.
+- Confirmar em mais restaurantes que as respostas prontas não são mais cortadas e que o plano e o post não destacam item reclamado (nos 2 medidos depois da revisão, não houve corte nem contradição). Confirmar o histórico com uma rodada mensal de verdade.
 - Medir custo e tempo em mais restaurantes, agora que cada relatório guarda o próprio consumo, e testar o Sonnet 5.5 nos textos prontos e na busca por IA.
 - Trocar o limite por IP em memória por um contador compartilhado (Upstash ou Vercel KV).
 - Rodar com 20 a 30 restaurantes de clientes do Remy e conferir com os donos se as 3 ações fazem sentido.
