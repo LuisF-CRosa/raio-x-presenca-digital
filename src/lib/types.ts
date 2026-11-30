@@ -105,6 +105,20 @@ export type Kit = {
   avisos: string[];
 };
 
+/** Consumo da Claude num relatório, somado do `usage` que a API devolve em cada chamada. */
+export type Usage = {
+  calls: number;
+  inputTokens: number;
+  outputTokens: number;
+  cacheWriteTokens: number;
+  cacheReadTokens: number;
+  webSearches: number;
+  models: string[];
+  /** Custo em US$ pelos preços da tabela em `usage.ts`; modelos fora da tabela ficam em `unpriced`. */
+  costUsd: number;
+  unpriced: string[];
+};
+
 export type Report = {
   place: { id: string; name: string; address?: string; type?: string; mapsUrl?: string };
   fetchedAt: string;
@@ -119,6 +133,8 @@ export type Report = {
   kit: Kit;
   /** Entradas da nota, para recalcular quando o dono completa o Instagram. */
   scoreInput?: Omit<import("./score").ScoreInput, "now">;
+  /** Consumo da Claude na rodada que gerou o relatório. */
+  usage?: Usage;
 };
 
 /** Resumo guardado a cada rodada, para comparar um mês com o outro. */

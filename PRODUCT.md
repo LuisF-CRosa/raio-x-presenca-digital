@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Dono de restaurante, café ou bar de bairro que faz tudo sozinho. Tem pouco tempo e nenhuma paciência para jargão. Não sabe que tem avaliações sem resposta, que o horário no Maps pode estar errado ou que o concorrente aparece quando alguém pede indicação a uma IA. Lê o relatório principalmente no computador, com calma (decisão de 2026-11-20); o celular precisa funcionar bem, mas não é o desenho principal.
+Dono de restaurante, café ou bar de bairro que faz tudo sozinho. Tem pouco tempo e nenhuma paciência para jargão. Não sabe que tem avaliações sem resposta, que o horário no Maps pode estar errado ou que o concorrente aparece quando alguém pede indicação a uma IA. Lê o relatório principalmente no computador, com calma (decisão de 2026-11-20); o celular precisa funcionar bem (revisado a partir do iPhone SE em 2026-11-21), mas não é o desenho principal. Parte do público é mais velha, por isso o relatório é uma apresentação com um assunto por card.
 
 ## Product Purpose
 
@@ -18,7 +18,7 @@ O dono digita o nome do restaurante, escolhe na lista do Google e recebe um rela
 
 - **Prova em toda afirmação.** Cada frase cita a fonte (campo da API do Google, avaliação ou cálculo do raio-x); número da IA sem fonte é descartado antes de chegar ao dono.
 - **Ligado ao que o Remy já faz.** O Remy é o sócio de crescimento do dono: hoje faz o cliente voltar (cartão fidelidade na carteira do celular, mensagens no WhatsApp). O raio-x é o primeiro passo para trazer o cliente novo, com agentes de IA.
-- **Feito para quem faz tudo sozinho.** Só 3 ações, com impacto e esforço declarados, em vez de um painel cheio de métricas.
+- **Feito para quem faz tudo sozinho.** Só 3 ações, com impacto e esforço declarados, e textos prontos para copiar (respostas às piores avaliações, bio e post), em vez de um painel cheio de métricas.
 
 ## Operating Context
 
@@ -26,12 +26,12 @@ Case de estágio para o Remy: protótipo com URL pública, avaliado pelo time do
 
 ## Capabilities and Constraints
 
-- Entrada pelo nome com escolha na lista do Google (Places API (New), oficial).
+- Entrada pelo nome com escolha na lista do Google (Places API (New), oficial), para qualquer comércio de comida.
 - Dados do perfil: nota, volume de avaliações, fotos, horário e as avaliações que a API devolve.
-- Limites da API que o produto declara e não esconde: no máximo 5 avaliações, escolhidas pelo Google; no máximo 10 fotos; nenhuma informação sobre respostas do dono; nenhuma checagem de que o horário está certo.
-- Nota geral explicável em dimensões, calculada em código; a IA só agrupa temas e prioriza ações.
+- Fontes extras (ver `DECISOES.md`): avaliações completas e respostas do dono pela SerpApi, Instagram pelo Apify, busca por IA (Claude com pesquisa na web), 3 vizinhos parecidos e histórico no Supabase.
+- Limites que o produto declara e não esconde: a API oficial traz no máximo 5 avaliações, escolhidas pelo Google, e no máximo 10 fotos; a SerpApi lê as cerca de 50 mais recentes; a Apify devolve no máximo 12 posts; a busca por IA é uma amostra de 2 perguntas a uma IA; nada confere se o horário está certo.
+- Nota geral explicável em 7 dimensões, calculada em código; dimensão sem dado sai da média. A IA agrupa temas, prioriza as 3 ações, escreve os textos prontos e responde às perguntas da busca por IA, sempre citando a fonte.
 - Chaves só em variáveis de ambiente do servidor; nunca no código, no repositório ou no navegador.
-- Em aberto: bônus de avaliações completas (fonte extra ainda não escolhida; ver `DECISOES.md`).
 
 ## Brand Commitments
 
@@ -46,7 +46,7 @@ Case de estágio para o Remy: protótipo com URL pública, avaliado pelo time do
 ## Evidence on Hand
 
 - **Logo oficial do Remy:** `public/brand/logo-wordmark-blue.png` e `logo-wordmark-white.png`, baixados do site do Remy. Não redesenhar o logo.
-- **Restaurantes reais para teste:** existe uma lista para validar o relatório; ainda não está no repositório.
+- **Restaurantes reais para teste:** os 5 restaurantes do case, com os resultados de 29/11/2026, estão em `DECISOES.md` ("Testes nos 5 restaurantes do case").
 - **Não existem:** depoimentos, números de resultado ou casos de clientes. Não inventar nenhum.
 
 ## Product Principles

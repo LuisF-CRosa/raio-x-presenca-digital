@@ -14,6 +14,7 @@ Esta pasta traz a sessão completa do Claude Code em que o Raio-x de presença d
 
 - Chaves de API e outros segredos, trocados por `REMOVIDO`.
 - Caminhos locais do computador do autor, encurtados (por exemplo, `(rascunho)/` e `(memória do Claude Code)/`).
+- Links para pull requests viraram texto simples ("PR #4"), sem endereço.
 
 Não houve outros cortes.
 

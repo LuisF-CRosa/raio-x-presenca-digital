@@ -17,7 +17,7 @@
 
 O agente é um fluxo com etapas conhecidas: buscar o perfil, ler as fontes extras em paralelo, calcular a nota, analisar e escrever os textos prontos. O código decide a ordem; a IA cuida da linguagem e da busca na web. Por isso:
 
-- **O código controla o fluxo e a nota.** O mesmo restaurante dá sempre a mesma nota, com a fórmula à vista. A IA agrupa temas, prioriza ações, escreve textos e responde às perguntas da busca por IA.
+- **O código controla o fluxo e a nota.** A fórmula da nota é fixa e fica à vista; a IA não dá nota. A IA agrupa temas, prioriza ações, escreve textos e responde às perguntas da busca por IA. A nota ainda pode mudar entre duas rodadas do mesmo restaurante, porque duas entradas da fórmula mudam (ver "Por que a nota muda entre rodadas").
 - **Saída estruturada nativa** (`messages.parse` + Zod) e **ferramenta de pesquisa na web do próprio servidor** (sem loop de ferramentas no nosso código).
 - **Recursos que as camadas de abstração demoram a expor**: esforço do raciocínio, troca automática de modelo em caso de recusa (`fallbacks`), retomada de `pause_turn` na pesquisa.
 - **Menos dependências.** Cada chamada à IA fica num arquivo (`analyze.ts`, `kit.ts`, `sources/ai-search.ts`).
@@ -40,7 +40,16 @@ A rota `/api/report` responde em NDJSON: uma linha por evento, enquanto as etapa
    - Busca por IA (15): em quantas perguntas o restaurante apareceu.
 
    **Dimensão sem dado fica "não medida" e sai da média**; os pesos das medidas são normalizados e a tela mostra o peso efetivo. Assim, a falta de uma chave não derruba a nota de ninguém.
-3. **A IA precisa citar ids em todo item.** `src/lib/validate.ts` recusa item que cita id inexistente ou escreve número ausente das evidências citadas. A análise tem uma nova tentativa; depois, o item é descartado e o relatório avisa. Os textos prontos passam pela mesma checagem (respostas só para as avaliações escolhidas pelo código).
+3. **A IA precisa citar ids em todo item.** `src/lib/validate.ts` recusa item que cita id inexistente ou escreve número ausente das evidências citadas. Se a checagem reprovar algum item, a análise ganha uma nova tentativa; se sobrarem menos de 3 ações, ganha mais uma, até 3 tentativas no total (`retryFeedback`, testada). Fica a tentativa com mais ações válidas, o item reprovado é descartado e o card do plano avisa quantos itens saíram e quando há menos de 3 ações. Os textos prontos passam pela mesma checagem (respostas só para as avaliações escolhidas pelo código).
+
+### Por que a nota muda entre rodadas
+
+A fórmula é a mesma em toda rodada, mas duas entradas mudam:
+
+- **Busca por IA.** São 2 perguntas, então a dimensão só vale 0, 50 ou 100, e a resposta da IA varia de uma rodada para outra. Com as 7 dimensões medidas, o peso efetivo dela é 15 / 140, cerca de 11%. Uma pergunta que muda de resultado move a nota geral em cerca de 5 pontos; ir de 0 para 2 move cerca de 11 (12 quando o Instagram não foi medido). É a maior fonte de variação.
+- **Avaliações lidas.** A resposta às avaliações conta as mais recentes lidas pela SerpApi, e a atividade recente usa as 5 que a API oficial devolve. As duas listas mudam conforme chegam avaliações novas, e a das 5 também muda quando o Google troca a escolha.
+
+O cache do dia mostra a mesma rodada para o mesmo restaurante no mesmo dia, então a variação aparece de um dia para o outro.
 4. **Limites declarados na tela.**
 
 ## Fontes extras
@@ -85,7 +94,7 @@ A rota `/api/report` responde em NDJSON: uma linha por evento, enquanto as etapa
   4. **Planos gratuitos da SerpApi e do Apify**: ao esgotar, a fonte para e o relatório mostra "não medido"; não há cobrança sem cartão.
   5. **No app**: 5 relatórios por IP por hora, teto diário (`REPORT_DAILY_LIMIT`, padrão 20) e cache do dia por restaurante (abrir de novo não conta no limite).
 - *Atalho conhecido*: o limite por IP fica na memória de cada instância. As camadas 1, 3 e 4 garantem o teto.
-- **Custo estimado por relatório novo**: Claude (análise, textos prontos e 2 perguntas com até 3 pesquisas cada, US$ 10 por mil pesquisas) fica na casa de US$ 0,30 a 0,50. Google, SerpApi e Apify ficam nos planos gratuitos.
+- **Custo por relatório novo**: quase todo da Claude (análise, textos prontos e 2 perguntas com até 3 pesquisas cada, US$ 10 por mil pesquisas). A média medida em 29/11 está em "Tempo e custo de um relatório". Google, SerpApi e Apify ficam nos planos gratuitos.
 
 ## Interface
 
@@ -129,13 +138,20 @@ Os 5 saíram com as 7 dimensões (6 na Pinguina), temas de elogio e de reclamaç
 O que os testes mostraram:
 
 - **Histórico não salvava.** Todas as rodadas terminavam com "0 rodadas no histórico". O log da Vercel mostrou `ENOTFOUND` no endereço do Supabase: o projeto gratuito tinha sido pausado por falta de uso. Depois de reativado, uma rodada nova salvou ("1 rodada no histórico"). Ficou também mais tolerante o `db.ts`, que aceita o `SUPABASE_URL` com ou sem `/rest/v1` no fim. Para um produto de verdade, o plano pago do Supabase evita a pausa.
-- **A barreira contra número inventado cortou respostas prontas.** Em 3 dos 5, uma resposta foi descartada por "número sem fonte". Os números parecem um telefone, que a IA escreveu na resposta sem que ele estivesse entre as fontes daquela avaliação. A barreira funcionou como deveria, mas a avaliação ficou sem resposta pronta. Correção prevista: incluir o telefone do perfil como fonte das respostas.
+- **A barreira contra número inventado cortou respostas prontas.** Em 3 dos 5, uma resposta foi descartada por "número sem fonte". Os números parecem um telefone, que a IA escreveu na resposta sem que ele estivesse entre as fontes daquela avaliação. A barreira funcionou como deveria, mas a avaliação ficou sem resposta pronta. Correção feita depois dos testes: o prompt dos textos prontos proíbe telefone, endereço, preço e qualquer número nas respostas, e elas convidam a falar com a casa sem dar contato. A checagem continua: se a IA escrever um número mesmo assim, a resposta ainda é descartada. Falta uma rodada nova para confirmar que os cortes pararam.
 
 ## Tempo e custo de um relatório
 
-- **Relatório novo: 30 a 44 s** nos 3 medidos. Perfil e vizinhos levam menos de 1 s e as avaliações completas cerca de 3 s. Instagram (Apify) e busca por IA correm em paralelo e terminam entre 13 e 25 s; o Instagram é o que mais varia (7 s na Padaria União, 24 s no Flakes). Depois, a análise e os textos prontos (Claude) rodam em paralelo e levam de 17 a 19 s.
+- **Relatório novo: 30 a 44 s** nos 3 medidos. Perfil e vizinhos levam menos de 1 s e as avaliações completas cerca de 3 s. Instagram (Apify) e busca por IA correm em paralelo e terminam entre 13 e 25 s; o Instagram é o que mais varia (7 s na Padaria União, 24 s no Flakes). Depois, a análise e os textos prontos (Claude) rodavam em paralelo e levavam de 17 a 19 s.
+- **Depois da revisão final**, os textos prontos esperam a análise, para receber os temas de reclamação (ver "Limitações conhecidas"), e a análise pode fazer até 3 tentativas. O relatório novo fica mais lento pelo tempo dos textos prontos, e mais ainda quando há nova tentativa. Ainda não foi medido.
 - **Mesmo restaurante no mesmo dia: menos de 1 s**, sem gastar API.
-- **Custo**: estimado em US$ 0,30 a 0,50 por relatório novo, quase todo da Claude (ver "Chaves e limite de gasto"). Google, SerpApi e Apify ficam nos planos gratuitos. A estimativa não foi medida chamada a chamada; o consumo real aparece no Console da Anthropic.
+- **Custo medido**: em 29/11/2026 foram 7 relatórios novos, e o gasto da Anthropic no dia foi de US$ [GASTO DE 29/11], uma média de US$ [GASTO ÷ 7] por relatório novo. Google, SerpApi e Apify ficaram nos planos gratuitos. A sessão de 20/11 ([docs/sessoes](docs/sessoes/2026-11-20.md)) falava em US$ 0,10 porque foi antes dos bônus: a primeira versão fazia só a análise, sem a busca por IA (2 perguntas com pesquisa na web, cobrada por pesquisa), sem os textos prontos e com menos evidências na entrada.
+
+## Limitações conhecidas
+
+- **O validador confere números e ids de fonte, não o sentido.** No Tantin Bar, a ação 2 e o post sugeriam divulgar o pastel de carne seca, enquanto a ação 3 dizia que os pastéis eram a reclamação que mais se repete. Cada item tinha fonte e números certos, e por isso passou. Para reduzir isso, o prompt da análise proíbe ação que divulgue um item presente nas reclamações, e os textos prontos agora esperam a análise e recebem os temas de reclamação, com a regra de que a bio e o post não destacam item reclamado. É uma regra no prompt, não uma checagem no código: a IA pode errar de novo, e conferir o sentido continua fora do validador.
+- **"Atividade recente" usa as 5 avaliações mais relevantes da API oficial, não as mais novas.** O Google escolhe essas 5, então a avaliação mais recente do lugar pode ficar de fora e a atividade parecer mais baixa do que é. Próximo passo: usar a data das avaliações da SerpApi, que vêm das mais recentes. Não foi feito agora para não mudar as notas da tabela de testes.
+- **Para restaurantes conhecidos, três dimensões ficam no teto.** Volume, perfil completo e atividade chegam a 100 em quase todos os 5 testados (todos têm mais de 450 avaliações e perfil cheio). Quem diferencia são as respostas, a busca por IA e o Instagram. Para o dono de bairro, com menos avaliações, volume e perfil ainda separam um lugar do outro, e essas três dimensões pesam mais na conversa com ele.
 
 ## O que ficou de fora e por quê
 
@@ -150,7 +166,8 @@ O que os testes mostraram:
 ## Próximas duas semanas
 
 **Semana 1: deixar o que existe confiável**
-- Corrigir as respostas prontas que a barreira corta (telefone como fonte) e confirmar o histórico com uma rodada mensal de verdade.
+- Confirmar numa rodada nova que as respostas prontas deixaram de ser cortadas e que o plano e o post não destacam item reclamado. Confirmar o histórico com uma rodada mensal de verdade.
+- Medir o tempo do relatório novo com os textos prontos depois da análise.
 - Gravar no relatório o consumo de tokens e de pesquisas de cada chamada, para trocar a estimativa de custo por um número medido.
 - Trocar o limite por IP em memória por um contador compartilhado (Upstash ou Vercel KV).
 - Rodar com 20 a 30 restaurantes de clientes do Remy e conferir com os donos se as 3 ações fazem sentido.

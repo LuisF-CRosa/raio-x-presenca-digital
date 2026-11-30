@@ -25,4 +25,6 @@ Para qualquer mudança, abra a skill `raio-x-workflow` (`.claude/skills/raio-x-w
 - 2026-11-20: Instagram procurado sozinho (Google e site); se não achar, a apresentação pede o @ e completa só essa parte. Apresentação um assunto por tela para o público mais velho.
 - 2026-11-20: cache do dia no cache de execução da Vercel (mesmo restaurante no mesmo dia não gasta API nem conta no limite). Baralho: card da frente vai para o fundo do monte, sem rolagem interna, setas sticky.
 - 2026-11-20: busca aceita qualquer comércio de comida; logo volta ao início; 8 cards (ações, avaliações e Instagram agrupados) com gráficos de avaliações e posts por período.
-- 2026-11-29: Testes nos 5 restaurantes do case em `DECISOES.md`; `db.ts` aceita `SUPABASE_URL` com ou sem `/rest/v1`.
+- 2026-11-21: celular revisado a partir do iPhone SE (375 x 667), com a lista de assuntos toda à vista, sem rolar para o lado; recarregar a página não perde o raio-x; revisão gramatical dos textos do site.
+- 2026-11-22: polimento visual com a skill `unslop`, sem trocar a direção; respostas prontas com anterior e próxima lado a lado, junto dos botões da sugestão, menores que eles, com contador no canto e troca mais fluida.
+- 2026-11-29: testes nos 5 restaurantes do case em `DECISOES.md`; `db.ts` aceita `SUPABASE_URL` com ou sem `/rest/v1`; histórico funcionando depois de reativar o projeto do Supabase.
