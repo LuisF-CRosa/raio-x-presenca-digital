@@ -2,6 +2,8 @@
 
 O dono digita o nome do restaurante e escolhe na lista do Google. O raio-x lê o perfil pela Google Places API, calcula uma nota explicada em até 7 dimensões, mostra o que os clientes elogiam e reclamam e monta um plano com as 3 ações mais importantes. Toda afirmação cita a fonte, e número que não está nas fontes é descartado.
 
+Site: https://raio-x-de-presenca-digital-de-resta.vercel.app · Vídeo de demonstração: https://youtu.be/EvHEdkNp2OM
+
 Decisões técnicas e limites: [DECISOES.md](DECISOES.md) (versão curta) e [docs/decisoes-detalhe.md](docs/decisoes-detalhe.md). Produto e marca: [PRODUCT.md](PRODUCT.md).
 
 ## Rodar localmente
